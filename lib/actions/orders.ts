@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getCurrentUser, getProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { handleOrderEvent } from "@/lib/orders/events";
@@ -75,4 +76,24 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   after(() => handleOrderEvent({ type: "placed", orderId, customerEmail: user?.email ?? null }));
 
   return { orderId };
+}
+
+// Lets a customer cancel their OWN order while it's still pending/accepted (before the
+// kitchen starts cooking) — the cancel_order() database function (see
+// supabase/migrations/0022_customer_order_cancel.sql) does the actual enforcement; this
+// only validates the request shape and tells the restaurant right away.
+export async function cancelMyOrder(orderId: string): Promise<{ error?: string }> {
+  const t = await getT();
+  const user = await getCurrentUser();
+  if (!user) return { error: orderErrorMessage("not_authenticated", null, t) };
+  if (!isUuid(String(orderId))) return { error: t("ord.cancel_error") };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId });
+
+  if (error) return { error: orderErrorMessage(error.message, null, t) };
+
+  after(() => handleOrderEvent({ type: "status_changed", orderId, status: "cancelled" }));
+  revalidatePath(`/orders/${orderId}`);
+  return {};
 }

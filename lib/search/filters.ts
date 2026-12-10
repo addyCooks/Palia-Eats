@@ -22,12 +22,12 @@ export type Diet = (typeof DIETS)[number]["key"];
 export type SearchFilters = {
   sort: Sort;
   diet: Diet[];
-  cuisine: string[];
+  category: string[];
   min: number | null;
   max: number | null;
 };
 
-export const NO_FILTERS: SearchFilters = { sort: "relevance", diet: [], cuisine: [], min: null, max: null };
+export const NO_FILTERS: SearchFilters = { sort: "relevance", diet: [], category: [], min: null, max: null };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -49,16 +49,16 @@ function amount(value: string | string[] | undefined): number | null {
 export function parseFilters(params: Params): SearchFilters {
   const sort = typeof params.sort === "string" && SORTS.some((s) => s.key === params.sort) ? (params.sort as Sort) : "relevance";
   const diet = list(params.diet).filter((d): d is Diet => DIETS.some((option) => option.key === d));
-  const cuisine = list(params.cuisine).map((c) => c.slice(0, 40));
+  const category = list(params.category).map((c) => c.slice(0, 40));
   let min = amount(params.min);
   let max = amount(params.max);
   if (min !== null && max !== null && min > max) [min, max] = [max, min];
-  return { sort, diet: [...new Set(diet)], cuisine: [...new Set(cuisine)], min, max };
+  return { sort, diet: [...new Set(diet)], category: [...new Set(category)], min, max };
 }
 
 // How many filters are on (sort not counted: it's always visible as chips).
 export function activeFilterCount(filters: SearchFilters): number {
-  return filters.diet.length + filters.cuisine.length + (filters.min !== null || filters.max !== null ? 1 : 0);
+  return filters.diet.length + filters.category.length + (filters.min !== null || filters.max !== null ? 1 : 0);
 }
 
 export function searchHref(query: string, filters: SearchFilters): string {
@@ -66,7 +66,7 @@ export function searchHref(query: string, filters: SearchFilters): string {
   if (query) params.set("q", query);
   if (filters.sort !== "relevance") params.set("sort", filters.sort);
   if (filters.diet.length) params.set("diet", filters.diet.join(","));
-  if (filters.cuisine.length) params.set("cuisine", filters.cuisine.join(","));
+  if (filters.category.length) params.set("category", filters.category.join(","));
   if (filters.min !== null) params.set("min", String(filters.min));
   if (filters.max !== null) params.set("max", String(filters.max));
   const text = params.toString();
@@ -78,7 +78,7 @@ export type FilterableDish = {
   price: number;
   is_veg: boolean;
   contains_egg: boolean;
-  cuisines: string[]; // its restaurant's cuisines
+  category: string | null; // the dish's own menu section (e.g. "Desserts"), not its restaurant's cuisine tags
 };
 
 export function dietOf(dish: Pick<FilterableDish, "is_veg" | "contains_egg">): Diet {
@@ -87,7 +87,7 @@ export function dietOf(dish: Pick<FilterableDish, "is_veg" | "contains_egg">): D
 
 export function matchesFilters(dish: FilterableDish, filters: SearchFilters): boolean {
   if (filters.diet.length && !filters.diet.includes(dietOf(dish))) return false;
-  if (filters.cuisine.length && !dish.cuisines.some((c) => filters.cuisine.includes(c))) return false;
+  if (filters.category.length && (!dish.category || !filters.category.includes(dish.category))) return false;
   const price = Number(dish.price);
   if (filters.min !== null && price < filters.min) return false;
   if (filters.max !== null && price > filters.max) return false;

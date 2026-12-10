@@ -25,9 +25,9 @@ begin
     values (cust_id, rest_id, 100, 30, 130, 'Cust', '1', '{}')
     returning id into order_id;
 
-  insert into public.support_requests (user_id, topic, message)
-    values (cust_id, 'Test topic', 'A test message from the customer'),
-           (other_id, 'Other topic', 'A test message from someone else');
+  insert into public.support_requests (user_id, topic, message, name, contact_email, contact_phone)
+    values (cust_id, 'Test topic', 'A test message from the customer', 'Cust Name', 'cust@example.com', '9876543210'),
+           (other_id, 'Other topic', 'A test message from someone else', 'Other Name', 'other@example.com', '9123456780');
   insert into public.error_log (fingerprint, source, message) values ('rls-test-error', 'server', 'test');
   insert into public.admin_audit_log (action, summary) values ('test', 'test entry');
   insert into public.funnel_counts (day, event, hits) values (date '2000-01-01', 'visit', 1);
@@ -180,6 +180,14 @@ begin
   select count(*) into n from public.orders
     where id = order_id and customer_name = 'Deleted customer' and customer_phone = '';
   if n <> 1 then raise exception 'FAIL: erase_customer did not wipe the order'; end if;
+
+  -- BUG-018: erase_customer must also scrub the Help form's own name/email/phone columns
+  select count(*) into n from public.support_requests
+    where user_id = cust_id and name is null and contact_email is null and contact_phone is null;
+  if n <> 1 then raise exception 'FAIL: erase_customer did not scrub the customers help request'; end if;
+  select count(*) into n from public.support_requests
+    where user_id = other_id and name is not null and contact_email is not null and contact_phone is not null;
+  if n <> 1 then raise exception 'FAIL: erase_customer scrubbed someone elses help request'; end if;
   reset role;
 
   -- ...and the order survives the login being deleted (the link to the customer is cleared)

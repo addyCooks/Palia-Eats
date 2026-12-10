@@ -9,9 +9,10 @@ import { formatPrice } from "@/lib/utils/format";
 import { addressLabel } from "@/lib/utils/address-label";
 import { formatClock, formatDayLabel } from "@/lib/utils/time";
 import { isOrderOverdue } from "@/lib/orders/overdue";
-import { ACTIVE_STATUSES, isCancelled, statusLabel } from "@/lib/orders/status";
+import { ACTIVE_STATUSES, canCustomerCancel, isCancelled, statusLabel } from "@/lib/orders/status";
 import { getLang, getT } from "@/lib/i18n/server";
 import { LiveUpdates } from "@/components/LiveUpdates";
+import { CancelOrderCard } from "@/components/order/CancelOrderCard";
 import { DeliveredCelebration } from "@/components/order/DeliveredCelebration";
 import { OrderTimeline } from "@/components/order/OrderTimeline";
 import { StatusArt } from "@/components/order/StatusArt";
@@ -135,7 +136,11 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               <>
                 <span className="font-display text-[44px] leading-none">{t("status.cancelled")}</span>
                 <span className="text-sm">
-                  {order.rejection_reason ? t("ord.cancel_reason", { reason: order.rejection_reason }) : t("ord.cancel_default")}{" "}
+                  {order.rejection_reason
+                    ? t("ord.cancel_reason", { reason: order.rejection_reason })
+                    : order.cancelled_by === "customer"
+                      ? t("ord.cancel_by_you")
+                      : t("ord.cancel_default")}{" "}
                   {t("ord.nothing_charged")}
                 </span>
               </>
@@ -187,6 +192,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               )}
             </section>
           )}
+
+          {canCustomerCancel(order.status) && <CancelOrderCard orderId={order.id} />}
 
           {order.riders && !cancelled && (
             <section className="flex items-center gap-3.5 rounded-[22px] bg-surface px-5 py-[18px] shadow-card">

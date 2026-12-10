@@ -44,6 +44,31 @@ export async function setCustomerBlocked(input: { customerId: string; blocked: b
   return {};
 }
 
+// BUG-015: support's hand-operated way back in for a WhatsApp customer who replied STOP —
+// their website login is a throwaway, undeliverable address, so they can never reach the
+// Account page toggle that everyone else uses to flip this.
+export async function setWhatsAppOptIn(input: { customerId: string; optedIn: boolean }): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const customerId = String(input?.customerId);
+  if (!isUuid(customerId)) return { error: "Missing customer." };
+
+  const service = createAdminClient();
+  const { data: target } = await service.from("profiles").select("full_name").eq("id", customerId).maybeSingle();
+  if (!target) return { error: "Customer not found." };
+
+  const { error } = await service.from("profiles").update({ whatsapp_opt_in: Boolean(input.optedIn) }).eq("id", customerId);
+  if (error) return { error: "Could not change this. Please try again." };
+
+  await logAdminAction(admin, {
+    action: input.optedIn ? "customer.whatsapp_opt_in" : "customer.whatsapp_opt_out",
+    summary: `${input.optedIn ? "Turned on" : "Turned off"} WhatsApp updates for ${target.full_name ?? customerId}`,
+    targetType: "customer",
+    targetId: customerId,
+  });
+  revalidatePath(`/admin/customers/${customerId}`);
+  return {};
+}
+
 // Removes one rating (a fake or abusive one). The restaurant's average and count update by
 // themselves (a database trigger). Customers can't delete ratings, so this uses the server
 // key, after the admin check.

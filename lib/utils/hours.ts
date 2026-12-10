@@ -47,6 +47,13 @@ type HoursFields = Pick<Restaurant, "opening_time" | "closing_time"> & {
   closed_days?: number[] | null;
 };
 
+// Both opening and closing times are set, and differ: a real window, not "open all day"
+// (no hours set) or the same time typed into both fields by mistake (BUG-011).
+export function hasHoursWindow(restaurant: Pick<HoursFields, "opening_time" | "closing_time">): boolean {
+  const { opening_time: opening, closing_time: closing } = restaurant;
+  return Boolean(opening && closing && toMinutes(opening) !== toMinutes(closing));
+}
+
 // Same rule as the database function is_within_hours() (which place_order uses).
 function isWithinHours(restaurant: HoursFields, now: Date): boolean {
   const { opening_time: opening, closing_time: closing } = restaurant;

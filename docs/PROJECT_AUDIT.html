@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaliaEats — Project Audit</title>
+<meta name="claude:search" content="A read-only engineering audit report for the PaliaEats food-delivery site. Lists 30 bugs, 13 missing features, and 21 growth ideas, each with severity, evidence, and a suggested fix. Has a top summary, a counts bar, tabs for Bugs / Missing features / Growth ideas / Checked-on-live-site / Roadmap / Owner TODOs, plus a search box and filters by severity, area, effort, status, and migration need. Looks like a developer dashboard or changelog page, with collapsible cards and badges.">
+<style>
+  :root{
+    --bg:#f7f6f3; --panel:#ffffff; --ink:#1c1a17; --muted:#6b6459; --line:#e4e0d8;
+    --crit:#b3261e; --crit-bg:#fbe9e7; --high:#b45309; --high-bg:#fef3e2; --med:#8a6d00; --med-bg:#fdf6d8;
+    --low:#3b6e3b; --low-bg:#e9f3e7; --accent:#8a3324; --accent-bg:#f3e6e2; --chip:#eee9e0;
+    --good:#1f7a3d; --ok-bg:#e6f3ea;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  a{color:var(--accent);}
+  .wrap{max-width:980px;margin:0 auto;padding:18px 16px 80px;}
+  header.top{padding:22px 0 10px;border-bottom:3px solid var(--ink);margin-bottom:18px;}
+  header.top h1{font-size:1.6rem;margin:0 0 4px;}
+  header.top .meta{color:var(--muted);font-size:0.9rem;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;}
+  .summary-grid{display:grid;grid-template-columns:1fr;gap:12px;}
+  @media(min-width:640px){.summary-grid{grid-template-columns:1fr 1fr;}}
+  .summary-grid h2{font-size:1rem;margin:0 0 8px;color:var(--accent);}
+  .summary-grid ul{margin:0;padding-left:18px;}
+  .summary-grid li{margin-bottom:4px;}
+  .counts-bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;}
+  .count-pill{border-radius:999px;padding:6px 14px;font-size:0.85rem;font-weight:600;display:flex;gap:6px;align-items:center;cursor:pointer;border:1px solid transparent;user-select:none;}
+  .count-pill.active{outline:2px solid var(--ink);}
+  .pill-crit{background:var(--crit-bg);color:var(--crit);}
+  .pill-high{background:var(--high-bg);color:var(--high);}
+  .pill-med{background:var(--med-bg);color:var(--med);}
+  .pill-low{background:var(--low-bg);color:var(--low);}
+  .pill-total{background:var(--chip);color:var(--ink);}
+  nav.tabs{display:flex;gap:6px;margin:18px 0 12px;border-bottom:2px solid var(--line);flex-wrap:wrap;}
+  nav.tabs button{background:none;border:none;padding:10px 14px;font-size:0.95rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;}
+  nav.tabs button.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;}
+  .toolbar input[type=text]{flex:1 1 220px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:0.95rem;background:var(--panel);}
+  .toolbar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:0.85rem;}
+  .toolbar button.exp{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:0.85rem;cursor:pointer;}
+  .count-note{font-size:0.82rem;color:var(--muted);margin:0 0 10px;}
+  .item{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--panel);overflow:hidden;}
+  .item.hidden{display:none;}
+  .item-head{padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start;}
+  .item-head:hover{background:#fafaf8;}
+  .item-head .chev{flex:0 0 auto;color:var(--muted);transition:transform .15s;margin-top:2px;}
+  .item.open .chev{transform:rotate(90deg);}
+  .item-head .ititle{flex:1;}
+  .item-head .id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.78rem;color:var(--muted);margin-right:8px;}
+  .item-head .title-text{font-weight:600;}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+  .badge{font-size:0.72rem;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;}
+  .b-crit{background:var(--crit-bg);color:var(--crit);}
+  .b-high{background:var(--high-bg);color:var(--high);}
+  .b-med{background:var(--med-bg);color:var(--med);}
+  .b-low{background:var(--low-bg);color:var(--low);}
+  .b-chip{background:var(--chip);color:var(--muted);}
+  .b-mig{background:var(--accent-bg);color:var(--accent);}
+  .item-body{display:none;padding:0 14px 16px 38px;font-size:0.92rem;}
+  .item.open .item-body{display:block;}
+  .item-body dt{font-weight:700;margin-top:10px;font-size:0.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);}
+  .item-body dd{margin:3px 0 0;}
+  .item-body code{background:#f1efe9;padding:1px 5px;border-radius:4px;font-size:0.85em;}
+  .grow-group h3{margin:22px 0 10px;font-size:1.05rem;border-bottom:2px solid var(--line);padding-bottom:6px;}
+  table.checklist{width:100%;border-collapse:collapse;font-size:0.88rem;margin-top:8px;}
+  table.checklist th,table.checklist td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top;}
+  table.checklist th{background:var(--chip);}
+  .status-confirmed{color:var(--crit);font-weight:700;}
+  .status-notrepro{color:var(--good);font-weight:700;}
+  .roadmap-col h3{margin-top:0;}
+  .roadmap-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+  @media(min-width:760px){.roadmap-grid{grid-template-columns:1fr 1fr 1fr;}}
+  .roadmap-col{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .roadmap-col.week{border-left:5px solid var(--crit);}
+  .roadmap-col.month{border-left:5px solid var(--high);}
+  .roadmap-col.later{border-left:5px solid var(--low);}
+  .roadmap-col ol{padding-left:20px;margin:0;}
+  .roadmap-col li{margin-bottom:8px;}
+  .todo-box ul{list-style:none;padding:0;margin:0;}
+  .todo-box li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;}
+  .todo-box li:last-child{border-bottom:none;}
+  .todo-box input{margin-top:3px;}
+  details.method summary{cursor:pointer;font-weight:700;padding:4px 0;}
+  footer{text-align:center;color:var(--muted);font-size:0.82rem;margin-top:30px;}
+  .also-solid{font-size:0.9rem;}
+  .also-solid li{margin-bottom:8px;}
+  .section-hidden{display:none;}
+  .pill-total.active, .count-pill.pill-total.active{outline-color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>PaliaEats — Project Audit</h1>
+  <div class="meta">Date: 2026-12-10 · Read-only review of the codebase, live site, and docs. No code changed, no migration run, nothing committed or pushed, nothing written to the real database/email/push/WhatsApp.</div>
+</header>
+
+<div class="card">
+  <div class="summary-grid">
+    <div>
+      <h2>Overall health</h2>
+      <p style="margin-top:0">Core money logic (order placement, pricing, RLS) is solid and heavily checked. The two live-site findings that matter most are both about <strong>what's currently showing on production</strong>, not about the code's correctness: the only two restaurants live today are dev-only sample data, and a Next.js dependency has a published critical RCE. A sizeable, already-written feature (referral/loyalty) is correctly being held back pending a database migration. Typecheck/lint/40 tests all pass cleanly.</p>
+    </div>
+    <div>
+      <h2>Top 5 urgent problems</h2>
+      <ul>
+        <li><a href="#" data-jump="BUG-001">BUG-001</a> — only 2 restaurants live are dev seed data</li>
+        <li><a href="#" data-jump="BUG-002">BUG-002</a> — their notification emails bounce</li>
+        <li>Next.js 16.3.8 has a published <strong>critical unauthenticated RCE</strong> (see Dependency security)</li>
+        <li><a href="#" data-jump="BUG-005">BUG-005</a> — web checkout already calls a DB function that doesn't exist until migration 0021 runs</li>
+        <li><a href="#" data-jump="BUG-004">BUG-004</a> — referral/loyalty credit is never refunded on cancellation</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Top 5 best opportunities</h2>
+      <ul>
+        <li><a href="#" data-jump="GROW-016">GROW-016</a> — turn the (already-built) commission ledger back on</li>
+        <li><a href="#" data-jump="GROW-017">GROW-017</a> — cash-collection reconciliation per rider</li>
+        <li><a href="#" data-jump="GROW-007">GROW-007</a> — CSV bulk menu import for restaurant onboarding</li>
+        <li><a href="#" data-jump="GROW-013">GROW-013</a> — a real staging Supabase project</li>
+        <li><a href="#" data-jump="MISS-001">MISS-001</a> — real customer self-serve order cancellation</li>
+      </ul>
+    </div>
+    <div>
+      <h2>By the numbers</h2>
+      <ul>
+        <li><strong>30</strong> bugs (5 Critical / 4 High / 11 Medium / 10 Low)</li>
+        <li><strong>13</strong> missing features</li>
+        <li><strong>21</strong> growth ideas (4 groups)</li>
+        <li>Typecheck ✅ · Lint ✅ · Tests 40/40 ✅ · <code>npm audit</code> ⚠️ 17 vulns (3 critical)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <strong style="display:block;margin-bottom:8px;">Counts — click to filter the Bugs tab</strong>
+  <div class="counts-bar" id="countsBar">
+    <span class="count-pill pill-total" data-sev="all">All 30</span>
+    <span class="count-pill pill-crit" data-sev="Critical">Critical 5</span>
+    <span class="count-pill pill-high" data-sev="High">High 4</span>
+    <span class="count-pill pill-med" data-sev="Medium">Medium 11</span>
+    <span class="count-pill pill-low" data-sev="Low">Low 10</span>
+  </div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="bugs" class="active">Bugs (30)</button>
+  <button data-tab="miss">Missing features (13)</button>
+  <button data-tab="grow">Growth ideas (21)</button>
+  <button data-tab="checked">Checked on live site</button>
+  <button data-tab="solid">Also checked — solid</button>
+  <button data-tab="roadmap">Roadmap</button>
+  <button data-tab="owner">Owner TODOs</button>
+  <button data-tab="method">Method &amp; limits</button>
+</nav>
+
+<!-- BUGS TAB -->
+<section id="sec-bugs">
+  <div class="toolbar">
+    <input type="text" id="searchBox" placeholder="Search bugs (title, file, text)…">
+    <select id="filterSeverity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+    <select id="filterArea"><option value="">All areas</option></select>
+    <select id="filterEffort"><option value="">All effort</option><option>S</option><option>M</option><option>L</option></select>
+    <select id="filterStatus"><option value="">All status</option><option>Confirmed</option><option>Suspected</option></select>
+    <select id="filterMig"><option value="">Migration?</option><option value="Yes">Needs migration</option><option value="No">No migration</option></select>
+    <button class="exp" id="expandAll">Expand all</button>
+    <button class="exp" id="collapseAll">Collapse all</button>
+  </div>
+  <p class="count-note" id="bugCountNote"></p>
+  <div id="bugList"></div>
+</section>
+
+<!-- MISSING FEATURES TAB -->
+<section id="sec-miss" class="section-hidden">
+  <p class="count-note">13 items checked and found already built are not re-listed here — see the Missing-features intro below, or the <em>Also checked — solid</em> tab.</p>
+  <div id="missList"></div>
+</section>
+
+<!-- GROWTH TAB -->
+<section id="sec-grow" class="section-hidden">
+  <div id="growList"></div>
+</section>
+
+<!-- CHECKED ON LIVE SITE TAB -->
+<section id="sec-checked" class="section-hidden">
+  <p>The specific issues already noticed on the live site, checked one by one in code and in a browser.</p>
+  <table class="checklist" id="checkedTable"></table>
+</section>
+
+<!-- ALSO CHECKED SOLID TAB -->
+<section id="sec-solid" class="section-hidden">
+  <div class="card also-solid">
+    <p><strong>So these don't get re-investigated later.</strong> All verified by reading the actual code, not assumed.</p>
+    <ul id="solidList"></ul>
+  </div>
+</section>
+
+<!-- ROADMAP TAB -->
+<section id="sec-roadmap" class="section-hidden">
+  <div class="roadmap-grid">
+    <div class="roadmap-col week">
+      <h3>Fix this week</h3>
+      <ol>
+        <li>Decide on <a href="#" data-jump="BUG-001">BUG-001</a>/<a href="#" data-jump="BUG-002">BUG-002</a> (seed restaurants live) — no code change needed, just an admin toggle or an explicit "keep for now" decision.</li>
+        <li>Patch dependencies: <code>npm audit fix</code> for moderate/high items; plan the Next.js 16.5.1 upgrade separately and test the full build after.</li>
+        <li>Decide <a href="#" data-jump="BUG-003">BUG-003</a>'s money-flow question, then apply migration 0021 (after adding <a href="#" data-jump="BUG-004">BUG-004</a>'s refund-on-cancel fix and <a href="#" data-jump="BUG-012">BUG-012</a>'s row-lock fix), run <code>rls_check.sql</code>, confirm, <strong>then</strong> push the already-committed referral/loyalty code (<a href="#" data-jump="BUG-005">BUG-005</a> depends on this order).</li>
+      </ol>
+    </div>
+    <div class="roadmap-col month">
+      <h3>Next 2–4 weeks</h3>
+      <ol start="4">
+        <li><a href="#" data-jump="BUG-009">BUG-009</a> (customer cancel action, or soften the "we'll cancel it free" copy) and <a href="#" data-jump="BUG-018">BUG-018</a> (scrub <code>support_requests</code> on account deletion) — both live broken-promise fixes.</li>
+        <li><a href="#" data-jump="BUG-006">BUG-006</a> (sound-alert leak), <a href="#" data-jump="BUG-007">BUG-007</a> (wrong photos), <a href="#" data-jump="BUG-008">BUG-008</a> (missing veg mark), <a href="#" data-jump="BUG-011">BUG-011</a> (hours display).</li>
+        <li><a href="#" data-jump="BUG-010">BUG-010</a> (cuisine filter), <a href="#" data-jump="BUG-013">BUG-013</a> (rate-limit header), <a href="#" data-jump="BUG-014">BUG-014</a> (whole-rupee pricing), <a href="#" data-jump="BUG-015">BUG-015</a> (WhatsApp opt-out), <a href="#" data-jump="BUG-016">BUG-016</a> (locked-panel support), <a href="#" data-jump="BUG-019">BUG-019</a> (image optimization), <a href="#" data-jump="BUG-022">BUG-022</a>/<a href="#" data-jump="BUG-023">BUG-023</a> (home SEO, /join info).</li>
+        <li><a href="#" data-jump="MISS-001">MISS-001</a> (customer self-cancel) and <a href="#" data-jump="MISS-012">MISS-012</a> (receipt) — small, reduce support load.</li>
+        <li><a href="#" data-jump="GROW-011">GROW-011</a> (generated DB types) and <a href="#" data-jump="GROW-013">GROW-013</a> (staging project) — do before the next migration, not after.</li>
+      </ol>
+    </div>
+    <div class="roadmap-col later">
+      <h3>Later</h3>
+      <ol start="9">
+        <li><a href="#" data-jump="BUG-017">BUG-017</a>, <a href="#" data-jump="BUG-020">BUG-020</a> (Hindi legal pages), <a href="#" data-jump="BUG-024">BUG-024</a>, <a href="#" data-jump="BUG-025">BUG-025</a>, <a href="#" data-jump="BUG-026">BUG-026</a>, <a href="#" data-jump="BUG-027">BUG-027</a>, <a href="#" data-jump="BUG-028">BUG-028</a>, <a href="#" data-jump="BUG-029">BUG-029</a>, <a href="#" data-jump="BUG-030">BUG-030</a> — Low/Medium, no live-impact urgency.</li>
+        <li>Everything else in Missing features / Growth ideas, roughly in Value/Effort order — <a href="#" data-jump="GROW-016">GROW-016</a> (commission) and <a href="#" data-jump="GROW-017">GROW-017</a> (cash reconciliation) matter most once there are real restaurants and real revenue.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- OWNER TODOS TAB -->
+<section id="sec-owner" class="section-hidden">
+  <div class="card todo-box">
+    <strong style="display:block;margin-bottom:6px;">Non-code items — from docs/security.md's own checklist plus this audit</strong>
+    <ul id="ownerList"></ul>
+  </div>
+</section>
+
+<!-- METHOD TAB -->
+<section id="sec-method" class="section-hidden">
+  <div class="card">
+    <h2 style="margin-top:0;font-size:1.05rem;">What was inspected</h2>
+    <p>Every migration (0001–0021), every file under <code>lib/actions/</code>, <code>lib/queries/</code>, most of <code>app/</code>, <code>components/</code>, the panel/admin/cron/WhatsApp code paths, <code>docs/runbook.md</code> and <code>docs/security.md</code>, <code>package.json</code>/<code>next.config.ts</code>/<code>proxy.ts</code>/<code>vercel.json</code>, and the live site at <code>www.paliaeats.online</code> via an automated browser (accessibility tree, computed CSS, DOM, console, network — home, a restaurant page, search, help, join, about, login).</p>
+    <h2 style="font-size:1.05rem;">What wasn't inspected</h2>
+    <p>No real order was placed (would have written to production and sent real notifications). End-to-end flows were verified by reading code, not by running them live. Panel/admin UI were read as code only, not clicked through live. Performance/Lighthouse scores were not measured. SQL function logic (<code>place_order_core</code>, <code>guard_order_update</code>, <code>erase_customer</code>, rate-limit RPCs) has no automated test coverage in this repo, by design. One concrete test gap: <code>lib/panel/token.ts</code> (the panel's entire auth mechanism) is pure and trivially unit-testable but untested today.</p>
+    <h2 style="font-size:1.05rem;">Tooling results (run once, at the start)</h2>
+    <table class="checklist">
+      <tr><th>Check</th><th>Result</th></tr>
+      <tr><td><code>npm run typecheck</code></td><td>✅ Pass, no errors</td></tr>
+      <tr><td><code>npm run lint</code></td><td>✅ Pass, no errors</td></tr>
+      <tr><td><code>npm test</code></td><td>✅ 40/40 tests pass (~773ms–1.3s across runs)</td></tr>
+      <tr><td><code>npm audit</code></td><td>⚠️ 17 vulnerabilities (3 critical, 6 high, 8 moderate)</td></tr>
+    </table>
+    <h2 style="font-size:1.05rem;">Dependency security detail</h2>
+    <ul>
+      <li><strong>next 16.0.0–16.4.4 (installed 16.3.8) — Critical.</strong> Unauthenticated RCE in the Image Optimization API via SVG (GHSA-2464-fhr4-w9xw); DoS in Server Actions (GHSA-p3m5-59mp-jv5r); unauthenticated RCE in <code>use cache</code> functions returning typed arrays (GHSA-673q-mjm6-r5xr); plus cache-poisoning/cookie-exposure advisories. Fix: <code>next@16.5.1</code>+ (major bump, test after).</li>
+      <li><strong>websocket-driver ≤0.8.2 — Critical.</strong> Memory-exhaustion/DoS/crash advisories. Fix via <code>npm audit fix</code>.</li>
+      <li><strong>nodemailer 3.0.0–10.1.3 — Moderate.</strong> Header-injection-style advisories in address parsing.</li>
+      <li><strong>re2js 2.2.0–2.8.6 — High.</strong> ReDoS in lookbehind matching.</li>
+      <li><strong>zod &lt;4.6.6 — High.</strong> Memory exhaustion on oversized constrained collections (transitive, not direct).</li>
+      <li><strong>@typescript-eslint/eslint-plugin</strong> — dev-only, lower real risk.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>PaliaEats Project Audit · generated 2026-12-10 · docs/PROJECT_AUDIT.html (see also PROJECT_AUDIT.md)</footer>
+</div>
+
+<script>
+const BUGS = [
+{id:"BUG-001",title:"The only two restaurants live on production are explicitly-labeled dev-only sample data",severity:"Critical",status:"Confirmed",area:"Live data",effort:"S",mig:"No",where:"supabase/seed.sql (header: “sample data for development ONLY. Do not run in production.”) · supabase/migrations/0001_schema.sql:107 (is_active default true) · live site home page",what:"The live home page reads “2 kitchens delivering to Palia Kalan right now” — both are “Brown Pizza” and “Blue Cafe”, matching seed.sql's hardcoded sample data exactly (same dish names, same odd prices like ₹90.99 and ₹329.50, same min_order_amount). The seed file was never meant to run against production, but these restaurants are is_active=true (the column's own default) and are publicly orderable right now.",why:"A real customer today can only ever order from fictional restaurants with fake data. If pre-launch, expected — but needs the owner to confirm, since a customer has no way to tell.",fix:"If not launched yet with a real restaurant, nothing is “broken” — toggle is_active=false for brown-pizza/blue-cafe the moment the first real restaurant goes live (Admin → Restaurants edit screen already exists: lib/actions/admin.ts:120, lib/actions/restaurants.ts:35). Guard seed.sql so it refuses to run against the production DATABASE_URL."},
+{id:"BUG-002",title:"The two live seed restaurants have fake notification emails that will silently bounce a real order",severity:"Critical",status:"Confirmed",area:"Live data",effort:"S",mig:"No",where:"supabase/seed.sql — brown-pizza@example.com, blue-cafe@example.com",what:"@example.com is a reserved, non-deliverable domain. A real COD order with either restaurant today would never deliver its notification email — it would simply fail, with no one aware.",why:"A customer would wait for food no one ever started cooking — real-world consumer harm as long as BUG-001 stands.",fix:"Same fix as BUG-001 (deactivate), or replace with a real monitored inbox if these are meant to be live."},
+{id:"BUG-003",title:"Referral/loyalty credit reduces the restaurant's COD collection with no reimbursement",severity:"Critical",status:"Confirmed — not yet deployed",area:"Money",effort:"M",mig:"No (product decision on top of 0021)",where:"supabase/migrations/0021_referrals_and_loyalty.sql (place_order_core discount logic) · app/panel/print/[orderId]/page.tsx:86 · lib/reports/weekly.ts:24,30",what:"When a customer applies referral/loyalty credit, orders.total (cash/UPI collected) is reduced by the discount. No commission/settlement system is active, and nothing reimburses the restaurant. The print slip and weekly sales report both silently show the discounted figure with no breakdown.",why:"Every redemption is currently funded entirely by the restaurant, without its knowledge or consent, for a platform-run promotion.",fix:"Either show the discount breakdown on the slip/report (disclosed cost of doing business), or reimburse the restaurant separately (ties to GROW-016). Decide before applying migration 0021."},
+{id:"BUG-004",title:"Credit spent on an order is never refunded if that order is cancelled",severity:"Critical",status:"Confirmed — not yet deployed",area:"Money",effort:"S–M",mig:"Yes",where:"supabase/migrations/0021_referrals_and_loyalty.sql (deducts credit_balance at insert) · app/api/cron/pending-orders/route.ts (auto-cancel only changes status)",what:"Credit is deducted the instant an order is placed. No path — auto-cancel, restaurant rejection, admin cancel — ever restores it.",why:"A customer who applies ₹40–₹90 credit to an order that gets cancelled (even just because the restaurant is busy) permanently loses it for nothing — guaranteed support complaints.",fix:"Add a refund-the-discount step to all cancellation paths — a trigger restoring discount_amount to credit_balance on cancel/reject, or explicit logic at each of the three cancel sites."},
+{id:"BUG-005",title:"The website's checkout action already calls a database function signature that doesn't exist until migration 0021 is applied",severity:"Critical",status:"Confirmed — NOT currently live (verified not pushed)",area:"Money / Deploy",effort:"S",mig:"Yes (0021, already written)",where:"lib/actions/orders.ts:55-62 (calls place_order with a 6th p_apply_credit arg) vs. migration 0018 (current prod signature, 5 params)",what:"The latest local commit already calls place_order with a parameter production's database doesn't have. PostgREST matches RPC calls by exact parameter set — deploying before 0021 runs would fail every single website checkout. WhatsApp bot is unaffected (still uses the old shape).",why:"Would be a total, silent outage of the core money-making flow (web orders).",fix:"Verified via git log: local HEAD is 1 commit ahead of origin/main, NOT pushed — already being held back pending migration confirmation. Apply migration 0021, run rls_check.sql, confirm pass, THEN push."},
+{id:"BUG-006",title:"New-order sound alert creates a fresh, never-closed AudioContext per beep — may go silent under browser autoplay policy, and leaks resources over a long shift",severity:"High",status:"Suspected — confirmed by code, needs a real-device test to confirm audible failure",area:"Panel / Ops",effort:"S",mig:"No",where:"components/panel/OrderAlerts.tsx:7-23 (beep())",what:"beep() builds a brand-new AudioContext() every time instead of reusing one. The only user-gesture call (the “turn on” click) is discarded immediately; every later beep (no gesture behind it) builds and abandons another context, never closed. May be silently suspended on strict browsers, or exhaust the audio-context budget over a shift, after which new AudioContext() throws, silently swallowed.",why:"A kitchen may rely on this beep instead of watching the screen. If it goes silent, new orders only show visually — easy to miss while cooking, risking the 15-minute auto-cancel.",fix:"Create one AudioContext on the “turn on” click, keep it in a ref/module variable, call .resume() if suspended, reuse it for every beep."},
+{id:"BUG-007",title:"Dish photo fallback can assign a wildly wrong photo (e.g. a dessert shown with butter chicken)",severity:"High",status:"Confirmed (live + code)",area:"Menu / Photos",effort:"S",mig:"No",where:"lib/utils/placeholder.ts (KEYWORDS regex list, ALL hash fallback) — confirmed live on /restaurants/brown-pizza",what:"placeholderForDish() matches a dish name against broad keyword buckets, then falls back to a deterministic hash pick from all 7 stock photos for anything unmatched. “Brownie” matches no dessert keyword, falls to the hash fallback, and can land on butter-chicken.jpg — exactly what the live site showed. Buckets are also too broad by design (pizza shares a bucket with pasta/sandwiches; drinks share a bucket with sweets).",why:"A wrong photo (veg dessert shown with chicken) is worse than no photo — misleads diet-conscious customers and undermines trust in every other photo.",fix:"Widen the dessert keyword list (brownie, chocolate, pudding); split overly broad buckets; consider a true “no photo yet” placeholder instead of a random real-dish photo as the final fallback."},
+{id:"BUG-008",title:"Veg/non-veg/egg diet marker is missing from the two cross-restaurant dish views",severity:"High",status:"Confirmed (code)",area:"Menu / Accessibility",effort:"S",mig:"No",where:"components/menu/DishPlateCard.tsx (no VegMark) vs. MenuItemCard.tsx:31, MenuTable.tsx:72,99, DishSheet.tsx:106 (all correct) — DishPlateCard used only on the home page “Popular today” grid and /search",what:"The diet-dot component (VegMark.tsx) exists and is used correctly on three of four dish-display components — but DishPlateCard, used on the two cross-restaurant browsing surfaces, never renders it.",why:"For many Indian customers veg/non-veg is a hard requirement, not a preference — missing exactly where customers compare dishes across restaurants is a real trust gap.",fix:"Add <VegMark isVeg={item.is_veg} egg={item.contains_egg} /> to DishPlateCard.tsx, matching the other three components."},
+{id:"BUG-009",title:"No real customer self-serve order cancellation; the promised “we will cancel, free” path is just a routine support email",severity:"High",status:"Confirmed",area:"Customer / Orders",effort:"M",mig:"Yes (new RLS policy / RPC)",where:"app/(customer)/orders/[id]/page.tsx (renders OrderHelpCard not OrderActions) · supabase/migrations/0002_rls_policies.sql:163-165 (orders UPDATE policy is admin-only) · promise: lib/i18n/en.ts:111-112, app/(customer)/refunds/page.tsx:30-33",what:"The Help FAQ and Refunds page both promise free, quick cancellation via “Need help with this order?” — that button only opens a normal-priority support email. The only code that can set an order to cancelled is wired exclusively into admin/panel; the DB's only UPDATE policy on orders is admin-only, so a customer genuinely cannot cancel their own order anywhere in the app.",why:"A broken promise under real time pressure — unwanted food, refused-at-the-door COD orders, and complaints that directly contradict the site's own stated policy.",fix:"Add a real customer-facing “Cancel order” action for pending/accepted orders via a narrowly-scoped RPC (schema already allows cancelled_by='customer'). If manual-only is intentional, soften the copy instead. Same underlying gap as MISS-001."},
+{id:"BUG-010",title:"“Cuisine” filter chips match a restaurant's overall tags, not each dish's own category",severity:"Medium",status:"Confirmed (live + code)",area:"Search / Filters",effort:"S–M",mig:"Only if adding per-dish category",where:"lib/search/filters.ts:81,90 (cuisines = restaurant's tags, not the dish's)",what:"Filtering by “Desserts” live returned 5 dishes, 4 of them not desserts (Veg Sandwich, Cappuccino, Cold Coffee, Chicken Sandwich) — all from Blue Cafe, whose restaurant-level tags include “Desserts”. The filter returns the whole menu, not just dessert items.",why:"A customer tapping “Desserts” expects only dessert dishes — makes filtering look broken even though the code works as written.",fix:"Reframe chips as restaurant-style filters, or add a real per-dish category field."},
+{id:"BUG-011",title:"Opening-hours validation allows opening_time === closing_time, producing a nonsensical display — and the panel gives no warning",severity:"Medium",status:"Confirmed (live — Brown Pizza; and in code from two angles)",area:"Hours / Display",effort:"S",mig:"No",where:"lib/utils/hours.ts (treats equal times as “open all day”, correct internally) vs. DefaultStorefront.tsx (reads closing_time truthiness directly) · lib/actions/panel.ts:125-139 (no check that times differ)",what:"Brown Pizza's hours are both 10:00. The open/closed logic correctly treats this as open-all-day, but the display shows “Open till 10:00 AM” / “10:00 AM – 10:00 AM” verbatim — confusing, looks broken. The panel also never warns an owner who fat-fingers equal values (the product's real convention for open-all-day is leaving both empty).",why:"Live, visible, confusing to any customer on Brown Pizza's page right now; easy for another restaurant to repeat.",fix:"Add an opening!==closing check to updatePanelHours; make display components reuse the same hasWindow logic isWithinHours already computes."},
+{id:"BUG-012",title:"Concurrent orders applying credit can race past the non-negative balance check",severity:"Medium",status:"Confirmed by Postgres semantics — not yet deployed",area:"Money / Race",effort:"S",mig:"Yes (part of 0021 or a follow-up)",where:"supabase/migrations/0021 place_order_core — reads credit_balance via plain select (no FOR UPDATE) before computing discount",what:"Two concurrent orders from the same account both applying full credit can both pass the initial read; the second UPDATE then violates the check(credit_balance>=0) constraint once serialized.",why:"Not a double-spend risk, but the second transaction raises an unhandled Postgres exception, rolling back that whole order with a raw, unmapped error instead of a clean message.",fix:"Add FOR UPDATE to the profile row lock before computing the discount, or map the constraint violation to the existing error-code pattern."},
+{id:"BUG-013",title:"Per-visitor rate limiting may be bypassable by spoofing X-Forwarded-For",severity:"Medium",status:"Suspected — needs a live header-spoofing test, out of scope here",area:"Security",effort:"S",mig:"No",where:"lib/utils/client-ip.ts:10 (trusts the FIRST X-Forwarded-For entry) · lib/utils/rate-limit.ts:25-27",what:"Edge platforms including Vercel typically APPEND the real client IP rather than overwrite X-Forwarded-For — so a spoofed first entry could be trusted as “the” IP. Every per-connection limit (signup, forgot-password, /api/log-error, /api/funnel, etc.) inherits this.",why:"/api/log-error and /api/funnel have no other limiting layer; signup has no per-email cap, so repeated fake attempts against a real email could trigger unlimited confirmation emails.",fix:"Use the LAST entry of X-Forwarded-For (the one the edge network itself appends), or whichever header Vercel guarantees it sets."},
+{id:"BUG-014",title:"No practical whole-rupee pricing validation for a cash-only business",severity:"Medium",status:"Confirmed (code + live)",area:"Pricing",effort:"S",mig:"No",where:"lib/validation/menu.ts (format-only validation) · supabase/seed.sql (e.g. 329.50, 90.99)",what:"Prices are validated for format but nothing nudges toward whole-rupee (or 50-paise) amounts. ₹90.99 is live today — impractical to collect exactly in cash with no payment gateway.",why:"A restaurant could set a price no one can actually pay exactly in cash, leading to awkward rounding arguments at the door.",fix:"Round all prices to the nearest ₹1 (or ₹0.50) at save time, or warn the restaurant in the panel UI."},
+{id:"BUG-015",title:"A WhatsApp-only customer who replies STOP is permanently cut off from order updates, with no self-service or admin way back in",severity:"Medium",status:"Confirmed",area:"Notifications",effort:"S",mig:"No",where:"lib/whatsapp/handler.ts:9-25 (sets whatsapp_opt_in=false) · lib/whatsapp/customers.ts:27-65 (only ever set true once) · no START keyword, no admin toggle",what:"WhatsApp-bot customers get a throwaway, unusable login, so they can never reach the website's own toggle. Once they type “stop” (even by mistake), every future order gets zero WhatsApp updates, permanently, with no way back in.",why:"Silently removes all order-status messages forever for a customer whose only channel is WhatsApp, with no way to know why or fix it.",fix:"Handle a START/resume keyword the same way STOP is handled; add an admin toggle for support to flip by hand."},
+{id:"BUG-016",title:"The “panel link can't be used” screen gives no actual way to ask for a new one, even though that exact mechanism already exists elsewhere",severity:"Medium",status:"Confirmed",area:"Panel / Ops",effort:"S",mig:"No",where:"app/panel/locked/page.tsx (no action passed) vs. components/support/SupportActions.tsx (already built, already used elsewhere in the panel)",what:"When a panel link is expired/rotated, the locked-out page just says “ask PaliaEats” with nothing clickable — no WhatsApp/email/phone — even though the exact reusable component exists and is used on other panel screens.",why:"A restaurant that can't get into its panel can't see or update orders, and has no in-app path to ask for a new link.",fix:"Add <SupportActions context={{panel:true}} /> to app/panel/locked/page.tsx."},
+{id:"BUG-017",title:"Weekly-summary and nightly-retention cron calls are fire-and-forget, with no retry if the site is down at the exact moment they fire",severity:"Medium",status:"Suspected — fire-and-forget mechanics confirmed by code",area:"Cron / Infra",effort:"S (docs) / M (checking)",mig:"No",where:"supabase/migrations/0019_cron_jobs.sql:61-82, :88-106 — bare net.http_post with no response check",what:"net.http_post queues the call and returns immediately — Postgres considers the job “succeeded” regardless of whether the site answered. The every-minute jobs don't care (next tick retries); weekly/nightly jobs do — a missed call isn't resent for a full week/night, and nothing distinguishes it from success.",why:"Restaurants could silently miss a week's summary email with no one aware.",fix:"Document in the runbook that a missing email can be checked/re-run by hand with CRON_SECRET; optionally query net._http_response for failures."},
+{id:"BUG-018",title:"Deleting your account does not remove your name/phone/email from past Help requests, despite the deletion promise",severity:"Medium",status:"Confirmed",area:"Privacy",effort:"S",mig:"Yes (extend erase_customer())",where:"lib/actions/support.ts:84-98 (stores name/email/phone in support_requests) · erase_customer() only touches orders/order_ratings · promise: lib/i18n/en.ts:206",what:"If a signed-in customer ever used the Help form, their name/email/phone stay as plain text in support_requests forever — account deletion anonymises orders/ratings but never touches this table; only the user_id link is nulled.",why:"The account page explicitly promises deletion removes your name/phone for good — false for anyone who ever contacted support. A real privacy gap with an unambiguous broken promise.",fix:"Have erase_customer() (or deleteAccount) also scrub name/contact fields on that user's support_requests rows."},
+{id:"BUG-019",title:"New per-dish photos bypass Next.js image optimization and are served as raw 150–530KB JPEGs",severity:"Medium",status:"Confirmed",area:"Performance",effort:"S",mig:"No",where:"components/ui/Photo.tsx:20-28 (unoptimized=true for anything outside /placeholders/) · public/dishes/*.jpg (several 250–530KB files)",what:"Photo.tsx treats anything outside /placeholders/ as already-small and skips resizing/compression. The newly added public/dishes/ photos are a new category that falls into this branch even though several are 300–500+KB stock photos.",why:"This audience is mostly on cheap Android phones and slow networks — every card using one of these photos downloads the full desktop-sized JPEG, hurting load time and burning mobile data.",fix:"Broaden isPlaceholder() to also treat /dishes/ as optimizable, or compress/resize the JPEGs before committing."},
+{id:"BUG-020",title:"Terms of Use, Privacy Policy, and Cancellations & Refunds pages have zero Hindi translation",severity:"Medium",status:"Confirmed",area:"i18n",effort:"M",mig:"No",where:"app/(customer)/terms, privacy, refunds/page.tsx — all hardcoded JSX, zero matching keys in en.ts/hi.ts",what:"Every other customer page goes through the key-for-key-enforced t()/en.ts/hi.ts system; these three legal pages are 100% hardcoded English with no Hindi path.",why:"These are exactly the pages a non-English-comfortable customer most needs when something goes wrong — unreadable in the language the rest of the site clearly supports.",fix:"Run these pages through t() like the rest of the site, or explicitly note English-only as a deliberate choice."},
+{id:"BUG-021",title:"Referral system has no anti-sybil control beyond blocking literal self-referral",severity:"Low",status:"Suspected (design review) — not yet deployed",area:"Security",effort:"M (if acted on later)",mig:"No for now",where:"supabase/migrations/0021:66-100 (redeem_referral_code), :108-142 (grant_referral_reward)",what:"Only refuses literal same-account self-referral. Nothing stops creating several throwaway accounts that refer each other repeatedly.",why:"Slow, modest leakage of discount money — a business-economics concern, not a break-in (still needs one genuine delivered COD order per cycle).",fix:"Not urgent enough to hold up 0021. If it becomes a problem: monthly payout caps, or flag accounts sharing a phone/address pattern."},
+{id:"BUG-022",title:"Home page title and description are the generic site-wide default, not written for its own highest-traffic page",severity:"Low",status:"Confirmed (live + code)",area:"SEO",effort:"S",mig:"No",where:"app/layout.tsx:51,56-69 (DESCRIPTION constant / title.default, both generic) — home page has no own generateMetadata",what:"Home page's tab title is literally just “PaliaEats”; its meta description is the same generic consumer tagline shared by every page without its own. Restaurant pages, by contrast, do have good per-restaurant descriptions — this is a generic, not missing, description, and only on the home page.",why:"The home page is the single most important page for search visibility and is currently the least descriptive one on the site.",fix:"Give the home page its own generateMetadata naming Palia Kalan, food delivery, cash-on-delivery."},
+{id:"BUG-023",title:"/join gives no fee/commission information, no review-time estimate, and no consent checkbox",severity:"Low–Medium",status:"Confirmed (live)",area:"Onboarding",effort:"S",mig:"Yes, if storing a consent timestamp",where:"live /join page form fields",what:"Implies a review step exists (“once you're approved”) but gives no timeframe, no mention of commission/fees, and no explicit agreement checkbox before submitting.",why:"A prospective restaurant owner hands over real business details with no idea what happens next or what they're agreeing to.",fix:"Add expected review time, a one-line note on current commission, and (once terms exist) an explicit consent checkbox — see GROW-020."},
+{id:"BUG-024",title:"README says three Supabase cron jobs; there are actually four, and the README omits what the fourth one does",severity:"Low",status:"Confirmed",area:"Docs",effort:"S",mig:"No",where:"README.md:95 (“Three jobs…”) vs. docs/runbook.md:62 (correctly says four)",what:"The README cites migration 0014 as a source but never describes the job it creates, and undercounts the total by one. The runbook already has the right count.",why:"Documentation-only; a maintainer sanity-checking cron.job against the README would be confused about which job is “extra.”",fix:"Update the README's Timers section to list all four jobs."},
+{id:"BUG-025",title:"The weekly-summary email's “send only once” protection isn't actually backed by the database's unique-index safety net",severity:"Low",status:"Suspected — would need two concurrent invocations to confirm",area:"Notifications",effort:"S",mig:"Yes, if fixing at the DB level",where:"migration 0008 unique index on (order_id,event,channel,recipient_type) where status='sent' — weekly summary always logs order_id:null",what:"Postgres treats NULL as distinct from NULL, so the unique index that protects every other notification type doesn't actually apply to the weekly summary (always order_id:null) — only a plain check-then-insert in the route guards against a double send.",why:"Low real-world odds (cron fires once) and low impact if it happens (one extra email) — a minor robustness gap, not a live bug.",fix:"Give this event type a non-null scope key for a dedicated unique index, or accept the current check as good enough."},
+{id:"BUG-026",title:"The open-reminders cron job still points at the old paliaeats.vercel.app domain while the two newer jobs use the production custom domain",severity:"Low",status:"Suspected — works today via Vercel's default subdomain aliasing",area:"Cron / Infra",effort:"S",mig:"Yes (one-line data fix)",where:"migration 0014:55 (vercel.app URL) vs. migration 0019:22-25 (custom-domain URLs for the newer jobs)",what:"The open-reminders job's stored URL was never updated to match the custom domain used by jobs added later — an inconsistency between the three cron_keys rows.",why:"Harmless today, but fragile if Vercel's deployment-protection or domain-aliasing rules ever change for the bare .vercel.app domain.",fix:"update public.cron_keys set url='https://www.paliaeats.online/api/cron/open-reminders' where name='open_reminders';"},
+{id:"BUG-027",title:"Cart quantity +/− buttons are 32px tap targets on the Cart page, below a comfortable mobile minimum",severity:"Low",status:"Confirmed",area:"Accessibility",effort:"S",mig:"No",where:"components/cart/QuantityStepper.tsx:16-33 (outline variant is h-8=32px) — used unoverridden in CartView.tsx and CartPanel.tsx",what:"On the Cart page itself — where a customer repeatedly taps +/− before checkout — the stepper buttons are only 32×32px. (The menu page's solid variant already gets an h-9 override and is fine.)",why:"Tight for thumbs on the cheap Android phones this product targets — exactly the kind of control that gets mis-tapped.",fix:"Pass className=\"h-9\" for the outline variant too, matching the solid variant."},
+{id:"BUG-028",title:"Signup shows raw, untranslated Supabase error text instead of a translated message",severity:"Low",status:"Confirmed",area:"i18n",effort:"S",mig:"No",where:"lib/actions/auth.ts:95-97 (signup()'s catch-all passes error.message straight through)",what:"Every other auth error in this file is mapped to a translated string; signup()'s fallback passes Supabase's own English message through untranslated (e.g. “User already registered”).",why:"A Hindi-reading user who mistypes or re-uses an email suddenly sees a raw English sentence in an otherwise bilingual flow.",fix:"Map known Supabase signup error codes to translated keys the way login()/resetPassword() already do."},
+{id:"BUG-029",title:"/search results pages have no canonical/noindex handling and aren't excluded by robots.txt",severity:"Low",status:"Confirmed",area:"SEO",effort:"S",mig:"No",where:"app/(customer)/search/page.tsx:17-19 (title only) · app/robots.ts (no /search entry)",what:"/search accepts many combinable query params and is fully crawlable with no canonical tag and no description, unlike every other indexable page on the site.",why:"Search engines can index many near-duplicate, thin-content URL permutations, diluting ranking signal for pages that matter more.",fix:"Add a canonical pointing at the bare /search, and/or a noindex,follow robots meta on filtered variants."},
+{id:"BUG-030",title:"One of six near-identical rupees() helpers skips Indian digit grouping",severity:"Low",status:"Confirmed",area:"Code quality",effort:"S",mig:"No",where:"components/search/FiltersSheet.tsx:92 (bare template literal) vs. five other files using the shared formatPrice()",what:"The price-range filter slider's min/max labels render “₹1200” instead of the Indian-grouped “₹1,200” shown everywhere else on the site.",why:"Minor but visible inconsistency on a site otherwise careful about Indian number formatting, more noticeable as prices cross 999.",fix:"Import the shared formatPrice()-based helper in FiltersSheet.tsx; consider de-duplicating the identical helper copy-pasted into 6 files."},
+];
+
+const MISS = [
+{id:"MISS-001",title:"No customer self-service cancel while an order is pending",area:"Orders",effort:"S",mig:"No",body:"The DB trigger already allows a customer-initiated cancel while pending/accepted, and the Help FAQ literally tells customers to tap “Need help with this order?” to cancel — but that button only opens WhatsApp/email support, not an instant cancel. Restaurant panel and admin both have a real cancel button; the customer's own order page has none. Same gap as BUG-009."},
+{id:"MISS-002",title:"No estimated delivery time shown to the customer",area:"Orders",effort:"M",mig:"Yes",body:"Nothing states “ready in ~25 min” anywhere, even though each dish already carries a prep_minutes field."},
+{id:"MISS-003",title:"No restaurant “busy mode” / temporary prep-time override",area:"Restaurant ops",effort:"S",mig:"Yes",body:"A restaurant can only be fully paused or fully open — no quick “add 20 min to every order for the next hour” during a rush."},
+{id:"MISS-004",title:"No per-item add-ons, variants, or special instructions beyond half/full plate",area:"Orders",effort:"M",mig:"Yes",body:"Only one order-wide free-text note exists; no way to say “no onions” on an individual dish."},
+{id:"MISS-005",title:"No coupon/promo-code mechanism",area:"Marketing",effort:"M",mig:"Yes",body:"The referral code is auto-applied via a signup link, not typed at checkout — no generic restaurant- or admin-issued promo code exists."},
+{id:"MISS-006",title:"No scheduled/future (“deliver at 7pm”) orders",area:"Orders",effort:"L",mig:"Yes",body:"Every order is immediate."},
+{id:"MISS-007",title:"Saved-cart recovery is device-local only; mid-checkout form state isn't restored",area:"Customer",effort:"S / M",mig:"No for form-state fix; Yes for cross-device sync",body:"Cart contents survive a closed tab (good), but only on the same device; in-progress checkout fields (address/payment/notes) reset on reload."},
+{id:"MISS-008",title:"No SMS (or other) fallback if WhatsApp/push/email all fail",area:"Notifications",effort:"M",mig:"No for a basic version",body:"No last-resort channel for order-status updates — a real recurring cost, the owner's call rather than a default-on feature."},
+{id:"MISS-009",title:"No offline PWA shell",area:"Technical",effort:"M",mig:"No",body:"The service worker deliberately caches nothing (to guarantee freshness) — “Install app” gives an icon but opening offline shows nothing. An intentional trade-off already documented in the code, not an oversight."},
+{id:"MISS-010",title:"No nudge for customers who never confirm their email",area:"Account",effort:"S",mig:"No",body:"No resend/reminder flow if Supabase's email-confirmation step is enabled and someone never clicks the link."},
+{id:"MISS-011",title:"No delivery-area / pincode boundary check",area:"Orders",effort:"M",mig:"Yes",body:"Nothing stops an order from an address a restaurant has no way to reach; the flat delivery fee doesn't vary with distance either."},
+{id:"MISS-012",title:"No clean customer-facing invoice/receipt",area:"Customer",effort:"S",mig:"No",body:"Only the restaurant's kitchen print slip exists; a customer wanting a record of what they paid has nothing beyond screenshotting the tracking page."},
+{id:"MISS-013",title:"No admin broadcast message to all customers or all restaurants",area:"Admin",effort:"M",mig:"No (reuses existing channels)",body:"No way to send a single “closed for a festival” / “heavy rain, expect delays” message to everyone at once — only one-to-one messaging exists today."},
+];
+
+const GROW = [
+{group:"For customers",id:"GROW-001",title:"“Haven't ordered in a while” win-back nudge",value:"High",mig:"Yes (small)",effort:"S",body:"A weekly cron finds customers with no recent order and a known favourite, sends one nudge via existing WhatsApp/push."},
+{group:"For customers",id:"GROW-002",title:"Shared “office/family” cart link",value:"Medium",mig:"Yes",effort:"M",body:"One shareable cart a few people can add to before one person checks out — fits how group/office lunch orders happen with COD."},
+{group:"For customers",id:"GROW-003",title:"Hindi voice search",value:"Medium",mig:"No",effort:"S",body:"Full Hindi i18n already exists; voice input removes the typing barrier for less literate or older customers."},
+{group:"For customers",id:"GROW-004",title:"Optional photo with a rating",value:"Medium",mig:"Yes",effort:"M",body:"A harder-to-fake trust signal than text alone, building on the existing fake-rating detector."},
+{group:"For customers",id:"GROW-005",title:"“Order ahead” for a closed restaurant",value:"Medium",mig:"Depends on MISS-006",effort:"S once MISS-006 exists",body:"nextOpening() is already computed; let a customer queue an order for that moment."},
+{group:"For restaurants",id:"GROW-006",title:"“Today's special” flag on a dish",value:"Medium",mig:"Yes",effort:"S",body:"Cheap extension of the existing bestseller-flag pattern."},
+{group:"For restaurants",id:"GROW-007",title:"CSV bulk menu import/update",value:"High",mig:"No",effort:"M",body:"Onboarding a 40–60 dish menu one at a time today is real friction for new restaurants."},
+{group:"For restaurants",id:"GROW-008",title:"Repeat-customer view for the restaurant",value:"Medium",mig:"No",effort:"S",body:"Surface “these are your regulars” from data that already exists."},
+{group:"For restaurants",id:"GROW-009",title:"Extend the weekly summary into a “what to improve” report",value:"Medium",mig:"No",effort:"S",body:"Cancellation reasons and ratings are already captured but never aggregated into the existing weekly email."},
+{group:"For restaurants",id:"GROW-010",title:"One-off future closures beyond the static weekly pattern",value:"Low",mig:"Yes",effort:"S",body:"A specific future date (a known festival) rather than only a recurring weekday."},
+{group:"For me as the developer",id:"GROW-011",title:"Generate DB types from the schema instead of hand-maintaining them",value:"High",mig:"No",effort:"S",body:"21 migrations in, hand-kept types are a growing source of silent drift."},
+{group:"For me as the developer",id:"GROW-012",title:"A Playwright end-to-end test for order placement",value:"High",mig:"No",effort:"M",body:"The single most business-critical path has no browser-level test today, only unit tests of pure functions."},
+{group:"For me as the developer",id:"GROW-013",title:"A real staging Supabase project + fuller seed script",value:"High",mig:"No",effort:"S",body:"Every migration today is hand-pasted straight into the live project; a disposable staging project is much safer, especially now that seed.sql's own data is visible in production (BUG-001)."},
+{group:"For me as the developer",id:"GROW-014",title:"A migration-vs-code dependency checker",value:"Medium",mig:"No",effort:"M",body:"BUG-005 is exactly the kind of drift this would catch automatically before a deploy."},
+{group:"For me as the developer",id:"GROW-015",title:"A tiny feature-flags mechanism",value:"Medium",mig:"Yes (small)",effort:"S",body:"The codebase already has precedent for “built but switched off” (commission, referrals/loyalty) — a flags table would let the owner toggle these without redeploying."},
+{group:"For me as the owner",id:"GROW-016",title:"Turn the commission ledger back on, with settlement reports",value:"High",mig:"No",effort:"S–M",body:"The UI and math already exist, deliberately commented out — close to free to re-enable, gives an actual revenue model."},
+{group:"For me as the owner",id:"GROW-017",title:"Cash-collection reconciliation per rider",value:"High",mig:"Yes",effort:"M",body:"With every order paid in cash, there's no way today to know how much cash a rider is holding or whether it was handed back. A real money-control gap given COD is the only payment method."},
+{group:"For me as the owner",id:"GROW-018",title:"Daily owner digest across all restaurants",value:"Medium",mig:"Yes (new cron entry)",effort:"S",body:"Weekly per-restaurant summaries exist; nothing rolls up “how did today go” across the whole platform."},
+{group:"For me as the owner",id:"GROW-019",title:"Automate the backup gap the runbook already flags",value:"High",mig:"No",effort:"S (plan) / M (export)",body:"docs/runbook.md already says plainly that the free plan has no restorable backups — a known, self-documented gap."},
+{group:"For me as the owner",id:"GROW-020",title:"Signed consent record in restaurant onboarding",value:"Medium",mig:"Yes",effort:"S",body:"No checkbox/timestamp today capturing that a restaurant agreed to terms before going live — matters more once GROW-016 (commission) is on."},
+{group:"For me as the owner",id:"GROW-021",title:"COD abuse-pattern alerts",value:"Medium",mig:"No",effort:"S",body:"Nothing flags a customer with an unusually high cancellation rate; cancellation reasons are already captured per order but never aggregated."},
+];
+
+const CHECKED = [
+["Brown Pizza / Blue Cafe look like demo data","Confirmed","BUG-001"],
+["Odd prices ₹90.99 / ₹329.50","Confirmed","BUG-014, matches seed.sql exactly"],
+["Brown Pizza hours show “10:00 AM – 10:00 AM” / “Open till 10:00 AM”","Confirmed","BUG-011"],
+["Dish images don't match dishes (Cold Drink → gulab jamun, sandwiches → pasta, Brownie → butter chicken)","Confirmed","BUG-007"],
+["Dish images have empty alt","Confirmed","Sibling finding to BUG-008 (same components) — DishPlateCard/MenuItemCard/MenuTable all pass alt=\"\"; only DishSheet sets alt={item.name}"],
+["No veg/non-veg (green/red) marker despite is_veg existing","Confirmed, but scoped","BUG-008 — present on the restaurant's own menu, missing on the home page and search"],
+["Filter chips lead to near-empty/wrong lists","Confirmed, two causes","Mostly explained by BUG-001 (only 2 restaurants exist) plus BUG-010 (cuisine filter is restaurant-level, not per-dish)"],
+["Home page title is just “PaliaEats”, no description","Confirmed (title); description exists but generic","BUG-022"],
+["Restaurant pages missing meta description","Not reproduced","Brown Pizza's page has a full, correct description + Open Graph + Twitter tag set"],
+["/join uses consumer-style copy, no fee info, no success state details","Confirmed (fee/consent/timeframe)","BUG-023. The exact phrase “Hungry? Let's fix that.” was not found as visible body text on /join itself — it's the site's generic meta description, and appears as visible text on /about"],
+["/about repeats the same tagline several times","Confirmed","“Your happy bite is just a tap away.”, “Hungry? Let's fix that.”, and “Made with ❤ in Palia” each appear more than once on one page view"],
+["Support hours have no time zone (“We reply 10 AM to 10 PM”)","Confirmed","Low severity given the product is India-only, IST is the only plausible reading"],
+["/help has a visible “Leave this empty” honeypot label","Not reproduced","Computed styles confirm the field's container is genuinely position:absolute; left:-9999px; width:0; height:0; overflow:hidden — invisible to any sighted user. Text-extraction tools read it because it's still in the DOM."],
+["/help promises “Quick answers first” but shows no FAQ","Not reproduced","The live page has a substantial “Quick answers” section with 10 real FAQ entries"],
+["/help has no clear success message after sending","Not tested","Submitting would send a real support message — out of scope for a read-only audit"],
+["Stray “/login” label, stray “→Log in” arrow glyph","Not reproduced","The arrow is ordinary icon+text button styling; no raw “/login” text found on home or login pages"],
+["Meta tags appearing as visible page text","Not reproduced","Not observed on any of the 7 pages checked"],
+["“Warming up the menu...” appears in page text","Real, but not a stuck/stale bug","Genuine, intentional transient loading copy; not observed stuck on any page load"],
+["Brand name in different styles (“PALIAEats” vs “PaliaEats”)","Not reproduced — intentional","The .kicker CSS class applies uppercase consistently site-wide for section eyebrows; distinct from the two-tier logo, not an inconsistency"],
+["“Delivering to” / “Palia Kalan” run together with no space","Not reproduced — text-extraction artifact","A screenshot shows two clearly separated stacked lines; plain-text extraction concatenates adjacent DOM nodes with no separator"],
+["“Live tracking” promised in the login panel works end to end","Not independently verified (but see Also-checked)","Code review confirms genuine Supabase Realtime wiring with fallback polling — not live-tested with a real order"],
+];
+
+const SOLID = [
+"<strong>RLS & access control</strong> — every table across all 21 migrations has RLS enabled plus a real policy; column-level GRANTs correctly protect role/is_blocked/whatsapp_phone/credit_balance/referral fields from client UPDATE. All 18 lib/actions/*.ts files and ~34 createAdminClient() call sites check requireAdmin/requireUser/getPanelRestaurant.",
+"<strong>Panel token lifecycle</strong> — HMAC-SHA256 signed, timingSafeEqual compared, expiry enforced, rotates on a new link, cookie is httpOnly/secure/sameSite=lax.",
+"<strong>Cron auth, WhatsApp webhook, log-error/funnel endpoints</strong> — all use timingSafeEqual before doing any work; both public endpoints cap body size and are rate-limited (modulo BUG-013's header caveat).",
+"<strong>CSP, open-redirect guard, uploads, NEXT_PUBLIC_ exposure, CSV formula-injection</strong> — all checked line-by-line, no gap found.",
+"<strong>Money-adjacent logic already live</strong> — sales-report math (IST-correct, delivered-only, div-by-zero guarded), blocked-customer enforcement (checked first, every call), admin audit log (no update/delete grant for any role), fake-rating detector (matches its own tests).",
+"<strong>Notifications</strong> — email/WhatsApp/push run through Promise.allSettled so one channel failing never blocks another; push cleans up dead tokens; WhatsApp correctly uses the 24h free-form window vs. templates.",
+"<strong>Cron jobs</strong> — pending-orders and open-reminders are naturally self-healing; retention deletes are correctly scoped; all UTC schedules correspond to the intended IST times.",
+"<strong>Already fully built, not gaps</strong> — reorder, midnight-crossing hours, custom 404/500/global-error pages, sitemap + JSON-LD, out-of-stock cart sync, PWA install prompt, printable QR codes, cross-restaurant search with sort, self-service restaurant sign-up pipeline.",
+"<strong>Cart, checkout, and addresses</strong> — cart persists to localStorage; cart/checkout re-check the live menu with visible notices; place_order re-validates everything server-side regardless of client state; addresses are server-validated, not re-typed; 10-address cap enforced server-side and RLS-scoped.",
+"<strong>Ratings, favourites, account export/deletion (orders & ratings)</strong> — ratings are DB-enforced to one-per-delivered-order; favourites toggle is idempotent; account export is comprehensive and rate-limited; erase_customer() correctly anonymises orders/ratings (contrast BUG-018's support_requests gap).",
+"<strong>Order tracking</strong> — genuinely wired to Supabase Realtime with a visibility-change catch-up and a 10s fallback poll, confirming the “Live tracking” claim on /about.",
+"<strong>Auth edge cases</strong> — unconfirmed-email login shows a dedicated message; a reused/expired password-reset link redirects to “request a new one” instead of erroring.",
+"<strong>Accessibility and monitoring hygiene</strong> — no unhandled click on a non-interactive element found in customer-facing code; the one modal-with-backdrop-click has role=\"dialog\"/aria-modal/Escape/focus-on-open; noise.ts's PII scrubbing matches its test file line for line; rate-limit.ts's fail-open behavior is explicitly documented as intentional.",
+];
+
+const OWNER_TODOS = [
+"Decide on BUG-001/BUG-002 — are Brown Pizza/Blue Cafe meant to be live? If not, deactivate them now.",
+"Turn on admin 2-step login (Supabase dashboard).",
+"Upgrade to a plan with real backups — the free plan keeps none today.",
+"Set up an uptime monitor.",
+"Send email from your own domain, not a shared one.",
+"Turn on branch protection on main.",
+"Create a second Supabase project for staging — today the live database doubles as the dev database.",
+"Turn on Google account 2FA for Supabase, Vercel, GitHub, and Gmail.",
+"Replace demo/placeholder restaurant photos and data with real ones as real restaurants onboard.",
+"Decide whether referral/loyalty credit (BUG-003) is a cost the business absorbs, or restaurants need reimbursing, before applying migration 0021.",
+"Confirm migration 0021 is applied and rls_check.sql passes before the referral/loyalty code (already committed locally) is pushed.",
+"Decide whether the account-deletion page's “removes your name and phone for good” promise should be made true (fix BUG-018) or softened.",
+"Decide whether the Help FAQ/refunds page's “we'll cancel it, free” promise should be made true (build BUG-009/MISS-001) or softened.",
+];
+
+// ---- rendering ----
+function esc(s){return s;} // content is pre-authored, trusted
+
+function sevClass(sev){
+  if(sev.indexOf("Critical")>-1) return "crit";
+  if(sev.indexOf("High")>-1) return "high";
+  if(sev.indexOf("Medium")>-1) return "med";
+  return "low";
+}
+
+function renderBugs(){
+  const list=document.getElementById('bugList');
+  const areaSel=document.getElementById('filterArea');
+  const areas=[...new Set(BUGS.map(b=>b.area))].sort();
+  areaSel.innerHTML='<option value="">All areas</option>'+areas.map(a=>`<option>${a}</option>`).join('');
+  list.innerHTML = BUGS.map(b=>{
+    const sc = sevClass(b.severity);
+    return `<div class="item" id="card-${b.id}" data-id="${b.id}" data-sev="${b.severity}" data-area="${b.area}" data-effort="${b.effort}" data-mig="${b.mig.indexOf('Yes')===0?'Yes':'No'}" data-status="${b.status.indexOf('Confirmed')===0?'Confirmed':'Suspected'}" data-search="${(b.title+' '+b.where+' '+b.what).toLowerCase().replace(/"/g,'&quot;')}">
+      <div class="item-head" onclick="toggleItem('${b.id}')">
+        <span class="chev">▶</span>
+        <div class="ititle">
+          <span class="id">${b.id}</span><span class="title-text">${b.title}</span>
+          <div class="badges">
+            <span class="badge b-${sc}">${b.severity}</span>
+            <span class="badge b-chip">${b.area}</span>
+            <span class="badge b-chip">Effort ${b.effort}</span>
+            <span class="badge b-chip">${b.status.indexOf('Confirmed')===0?'Confirmed':'Suspected'}</span>
+            <span class="badge b-mig">Migration: ${b.mig}</span>
+          </div>
+        </div>
+      </div>
+      <div class="item-body">
+        <dt>Status</dt><dd>${b.status}</dd>
+        <dt>Where</dt><dd><code>${b.where}</code></dd>
+        <dt>What is wrong</dt><dd>${b.what}</dd>
+        <dt>Why it matters</dt><dd>${b.why}</dd>
+        <dt>Suggested fix</dt><dd>${b.fix}</dd>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMiss(){
+  document.getElementById('missList').innerHTML = MISS.map(m=>`
+    <div class="item" id="card-${m.id}" data-id="${m.id}">
+      <div class="item-head" onclick="toggleItem('${m.id}')">
+        <span class="chev">▶</span>
+        <div class="ititle">
+          <span class="id">${m.id}</span><span class="title-text">${m.title}</span>
+          <div class="badges">
+            <span class="badge b-chip">${m.area}</span>
+            <span class="badge b-chip">Effort ${m.effort}</span>
+            <span class="badge b-mig">Migration: ${m.mig}</span>
+          </div>
+        </div>
+      </div>
+      <div class="item-body"><dd>${m.body}</dd></div>
+    </div>`).join('');
+}
+
+function renderGrow(){
+  const groups=[...new Set(GROW.map(g=>g.group))];
+  document.getElementById('growList').innerHTML = groups.map(g=>`
+    <div class="grow-group"><h3>${g}</h3>
+    ${GROW.filter(x=>x.group===g).map(gr=>`
+      <div class="item" id="card-${gr.id}" data-id="${gr.id}">
+        <div class="item-head" onclick="toggleItem('${gr.id}')">
+          <span class="chev">▶</span>
+          <div class="ititle">
+            <span class="id">${gr.id}</span><span class="title-text">${gr.title}</span>
+            <div class="badges">
+              <span class="badge b-chip">Value: ${gr.value}</span>
+              <span class="badge b-chip">Effort ${gr.effort}</span>
+              <span class="badge b-mig">Migration: ${gr.mig}</span>
+            </div>
+          </div>
+        </div>
+        <div class="item-body"><dd>${gr.body}</dd></div>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderChecked(){
+  document.getElementById('checkedTable').innerHTML =
+    '<tr><th>Observation</th><th>Status</th><th>Evidence</th></tr>' +
+    CHECKED.map(r=>{
+      const cls = r[1].indexOf('Not reproduced')===0 ? 'status-notrepro' : (r[1].indexOf('Confirmed')===0?'status-confirmed':'');
+      return `<tr><td>${r[0]}</td><td class="${cls}">${r[1]}</td><td>${r[2]}</td></tr>`;
+    }).join('');
+}
+
+function renderSolid(){
+  document.getElementById('solidList').innerHTML = SOLID.map(s=>`<li>${s}</li>`).join('');
+}
+
+function renderOwner(){
+  document.getElementById('ownerList').innerHTML = OWNER_TODOS.map((t,i)=>`<li><input type="checkbox" id="todo${i}"><label for="todo${i}">${t}</label></li>`).join('');
+}
+
+function toggleItem(id){
+  const el=document.getElementById('card-'+id);
+  if(el) el.classList.toggle('open');
+}
+
+function jumpTo(id){
+  const prefix = id.split('-')[0];
+  const tabMap={BUG:'bugs',MISS:'miss',GROW:'grow'};
+  const tab = tabMap[prefix];
+  if(tab){ selectTab(tab); }
+  setTimeout(()=>{
+    const el=document.getElementById('card-'+id);
+    if(el){ el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'center'}); el.style.outline='2px solid var(--accent)'; setTimeout(()=>el.style.outline='',1600); }
+  },60);
+}
+
+function selectTab(tab){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  ['bugs','miss','grow','checked','solid','roadmap','owner','method'].forEach(t=>{
+    document.getElementById('sec-'+t).classList.toggle('section-hidden', t!==tab);
+  });
+}
+
+function applyFilters(){
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  const sev = document.getElementById('filterSeverity').value;
+  const area = document.getElementById('filterArea').value;
+  const effort = document.getElementById('filterEffort').value;
+  const status = document.getElementById('filterStatus').value;
+  const mig = document.getElementById('filterMig').value;
+  const activePill = document.querySelector('.count-pill.active');
+  const pillSev = activePill ? activePill.dataset.sev : 'all';
+  let shown=0;
+  document.querySelectorAll('#bugList .item').forEach(el=>{
+    let ok=true;
+    if(q && el.dataset.search.indexOf(q)===-1) ok=false;
+    if(sev && el.dataset.sev!==sev) ok=false;
+    if(pillSev && pillSev!=='all' && el.dataset.sev!==pillSev) ok=false;
+    if(area && el.dataset.area!==area) ok=false;
+    if(effort && el.dataset.effort!==effort) ok=false;
+    if(status && el.dataset.status!==status) ok=false;
+    if(mig && el.dataset.mig!==mig) ok=false;
+    el.classList.toggle('hidden', !ok);
+    if(ok) shown++;
+  });
+  document.getElementById('bugCountNote').textContent = `Showing ${shown} of ${BUGS.length} bugs`;
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderBugs(); renderMiss(); renderGrow(); renderChecked(); renderSolid(); renderOwner();
+  applyFilters();
+
+  document.querySelectorAll('nav.tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>selectTab(btn.dataset.tab));
+  });
+
+  document.getElementById('searchBox').addEventListener('input', applyFilters);
+  document.getElementById('filterSeverity').addEventListener('change', applyFilters);
+  document.getElementById('filterArea').addEventListener('change', applyFilters);
+  document.getElementById('filterEffort').addEventListener('change', applyFilters);
+  document.getElementById('filterStatus').addEventListener('change', applyFilters);
+  document.getElementById('filterMig').addEventListener('change', applyFilters);
+
+  document.getElementById('expandAll').addEventListener('click', ()=>{
+    document.querySelectorAll('#bugList .item').forEach(el=>el.classList.add('open'));
+  });
+  document.getElementById('collapseAll').addEventListener('click', ()=>{
+    document.querySelectorAll('#bugList .item').forEach(el=>el.classList.remove('open'));
+  });
+
+  document.getElementById('countsBar').addEventListener('click', (e)=>{
+    const pill = e.target.closest('.count-pill');
+    if(!pill) return;
+    document.querySelectorAll('.count-pill').forEach(p=>p.classList.remove('active'));
+    pill.classList.add('active');
+    selectTab('bugs');
+    applyFilters();
+  });
+  document.querySelector('.count-pill.pill-total').classList.add('active');
+
+  document.querySelectorAll('a[data-jump]').forEach(a=>{
+    a.addEventListener('click', (e)=>{ e.preventDefault(); jumpTo(a.dataset.jump); });
+  });
+});
+</script>
+</body>
+</html>

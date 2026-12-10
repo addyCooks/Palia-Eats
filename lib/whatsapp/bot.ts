@@ -24,6 +24,7 @@ import {
   type BotCustomer,
 } from "@/lib/whatsapp/customers";
 import type { Inbound } from "@/lib/whatsapp/inbound";
+import { GREETINGS } from "@/lib/whatsapp/opt-words";
 import { SESSION_IDLE_MS, getSession, saveSessionData } from "@/lib/whatsapp/sessions";
 
 // The WhatsApp ordering bot: browse restaurants and menus, build a cart, check out with
@@ -49,8 +50,6 @@ type State = {
 const MAX_LINES = 20;
 const MAX_QTY = 20;
 const ROWS_PER_PAGE = 9; // WhatsApp lists hold at most 10 rows; one is kept for "More"
-
-const GREETINGS = ["hi", "hii", "hello", "hey", "hola", "namaste", "start", "menu", "order", "restaurants", "0"];
 
 const text = (body: string): OutMessage => ({ type: "text", body });
 

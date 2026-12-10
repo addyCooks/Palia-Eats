@@ -137,6 +137,9 @@ export async function updatePanelHours(
   if (Boolean(opening) !== Boolean(closing)) {
     return { error: "Set both the opening and closing time, or leave both empty." };
   }
+  if (opening && closing && opening === closing) {
+    return { error: "Opening and closing time can't be the same. Leave both empty for open all day." };
+  }
 
   const { error } = await createAdminClient()
     .from("restaurants")

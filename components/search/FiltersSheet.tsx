@@ -25,13 +25,13 @@ export function FiltersSheet({
   query,
   filters,
   dishes,
-  cuisines,
+  categories,
   bounds,
 }: {
   query: string;
   filters: SearchFilters;
   dishes: FilterableDish[];
-  cuisines: string[];
+  categories: string[];
   bounds: { low: number; high: number } | null;
 }) {
   const router = useRouter();
@@ -74,7 +74,7 @@ export function FiltersSheet({
     router.push(searchHref(query, normalised));
   }
 
-  const toggle = <K extends "diet" | "cuisine">(key: K, value: SearchFilters[K][number]) =>
+  const toggle = <K extends "diet" | "category">(key: K, value: SearchFilters[K][number]) =>
     setDraft((current) => {
       const values = current[key] as string[];
       return {
@@ -158,15 +158,15 @@ export function FiltersSheet({
               </div>
             </div>
 
-            {cuisines.length > 0 && (
-              <div role="group" aria-label={t("flt.cuisine")} className="flex flex-col gap-2.5">
-                <span className="text-[15px] font-semibold">{t("flt.cuisine")}</span>
+            {categories.length > 0 && (
+              <div role="group" aria-label={t("flt.category")} className="flex flex-col gap-2.5">
+                <span className="text-[15px] font-semibold">{t("flt.category")}</span>
                 <div className="flex flex-wrap gap-2">
-                  {cuisines.map((cuisine) => {
-                    const on = draft.cuisine.includes(cuisine);
+                  {categories.map((category) => {
+                    const on = draft.category.includes(category);
                     return (
-                      <button key={cuisine} type="button" aria-pressed={on} onClick={() => toggle("cuisine", cuisine)} className={chip(on)}>
-                        {cuisine}
+                      <button key={category} type="button" aria-pressed={on} onClick={() => toggle("category", category)} className={chip(on)}>
+                        {category}
                       </button>
                     );
                   })}

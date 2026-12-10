@@ -109,9 +109,23 @@ export async function sendOrderStatusEmails(orderId: string, status: string) {
       });
     }
 
-    // ---- Restaurant: only when PaliaEats (admin) cancelled, or the timer did because nobody
-    // answered, since the restaurant already knows when it cancelled an order itself. ----
+    // ---- Restaurant: when the customer, PaliaEats (admin) or the timer cancelled it,
+    // since the restaurant already knows when it cancelled an order itself. ----
     const toRestaurant = notificationEmail(restaurant);
+    if (status === "cancelled" && order.cancelled_by === "customer" && restaurant && toRestaurant) {
+      await deliver(order.id, "restaurant", "order_cancelled_by_customer", {
+        to: toRestaurant,
+        subject: `Order #${order.order_number} was cancelled by the customer`,
+        text:
+          `Order #${order.order_number} was cancelled by the customer before you accepted it.\n\n` +
+          `Please don't prepare or deliver it.\n`,
+        html:
+          `<div style="font-family:Arial,sans-serif;max-width:480px">` +
+          `<h2 style="margin:0 0 8px">Order #${order.order_number} was cancelled</h2>` +
+          `<p>The customer cancelled this order before you accepted it. Please don't prepare or deliver it.</p>` +
+          `</div>`,
+      });
+    }
     if (status === "cancelled" && order.cancelled_by === "system" && restaurant && toRestaurant) {
       await deliver(order.id, "restaurant", "order_cancelled_unanswered", {
         to: toRestaurant,

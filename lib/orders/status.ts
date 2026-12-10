@@ -40,3 +40,8 @@ export const ACTIVE_STATUSES: OrderStatus[] = ["pending", "accepted", "preparing
 export const CANCELLED_STATUSES: OrderStatus[] = ["cancelled", "rejected"];
 
 export const isCancelled = (status: OrderStatus) => CANCELLED_STATUSES.includes(status);
+
+// Before the kitchen starts cooking: the only window the customer's own "Cancel order"
+// button works in (mirrors the "orders: customer can cancel before prep" RLS policy).
+export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ["pending", "accepted"];
+export const canCustomerCancel = (status: OrderStatus) => CUSTOMER_CANCELLABLE_STATUSES.includes(status);

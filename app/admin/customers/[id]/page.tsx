@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/utils/format";
 import { wholeRupees } from "@/lib/orders/stats";
 import { isCancelled } from "@/lib/orders/status";
 import { BlockCustomerButton } from "@/components/admin/BlockCustomerButton";
+import { WhatsAppOptInButton } from "@/components/admin/WhatsAppOptInButton";
 import { OrderStatusBadge } from "@/components/order/OrderStatusBadge";
 import { itemsLine } from "@/components/panel/KanbanOrderCard";
 import { Badge } from "@/components/ui/Badge";
@@ -49,6 +50,9 @@ export default async function AdminCustomerPage({ params }: PageProps<"/admin/cu
           </span>
         }
       >
+        {profile.whatsapp_phone && (
+          <WhatsAppOptInButton customerId={profile.id} optedIn={Boolean(profile.whatsapp_opt_in)} name={name} />
+        )}
         {profile.role !== "admin" && (
           <BlockCustomerButton customerId={profile.id} blocked={Boolean(profile.is_blocked)} name={name} />
         )}

@@ -1,8 +1,9 @@
 import Image from "next/image";
-import { isPlaceholder } from "@/lib/utils/placeholder";
+import { isLocalPhoto } from "@/lib/utils/placeholder";
 
-// A photo that fills its (relative, sized) parent. Our five stand-in photos go through
-// Next's image resizing; uploaded photos are already small and load as they are.
+// A photo that fills its (relative, sized) parent. Our own bundled photos (stand-ins and
+// per-dish stock photos) go through Next's image resizing; uploaded photos are already
+// small and load as they are.
 export function Photo({
   src,
   alt,
@@ -23,7 +24,7 @@ export function Photo({
       fill
       sizes={sizes}
       priority={priority}
-      unoptimized={!isPlaceholder(src)}
+      unoptimized={!isLocalPhoto(src)}
       className={className}
     />
   );

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { LEGAL } from "@/lib/utils/legal";
+import { getT } from "@/lib/i18n/server";
 
 // Shared frame for the Privacy, Terms and Refund pages: a readable column, a "last updated"
 // line and links to the sibling pages.
-export function LegalPage({
+export async function LegalPage({
   title,
   intro,
   current,
@@ -15,10 +16,11 @@ export function LegalPage({
   current: "privacy" | "terms" | "refunds";
   children: ReactNode;
 }) {
+  const t = await getT();
   const siblings = [
-    { key: "privacy", href: "/privacy", label: "Privacy Policy" },
-    { key: "terms", href: "/terms", label: "Terms of Use" },
-    { key: "refunds", href: "/refunds", label: "Cancellations & Refunds" },
+    { key: "privacy", href: "/privacy", label: t("help.links.privacy") },
+    { key: "terms", href: "/terms", label: t("help.links.terms") },
+    { key: "refunds", href: "/refunds", label: t("help.links.refunds") },
   ] as const;
 
   return (
@@ -27,10 +29,10 @@ export function LegalPage({
         <span className="kicker">PaliaEats</span>
         <h1 className="font-display text-[38px] leading-[1.05] sm:text-[48px]">{title}</h1>
         <p className="text-[15px] leading-relaxed text-stone-600">{intro}</p>
-        <p className="text-[13px] text-stone-500">Last updated: {LEGAL.updated}</p>
+        <p className="text-[13px] text-stone-500">{t("legal.last_updated", { date: LEGAL.updated })}</p>
       </header>
 
-      <nav aria-label="Legal pages" className="flex flex-wrap gap-2">
+      <nav aria-label={t("legal.pages_label")} className="flex flex-wrap gap-2">
         {siblings.map((page) => (
           <Link
             key={page.key}

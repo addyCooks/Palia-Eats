@@ -1,5 +1,5 @@
-import { slugify } from "@/lib/utils/format";
-import { isOwnImageUrl } from "@/lib/validation/menu";
+import { slugify } from "../utils/format.ts"; // relative so the plain-Node tests can load this file
+import { isOwnImageUrl } from "./menu.ts";
 
 export type RestaurantInput = {
   name: string;
@@ -37,6 +37,7 @@ type ParseResult =
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function text(formData: FormData, key: string): string | null {
   const value = String(formData.get(key) ?? "").trim();
@@ -108,6 +109,18 @@ export function parseRestaurantForm(formData: FormData): ParseResult {
   }
 */
 
+  const openingTime = text(formData, "opening_time");
+  const closingTime = text(formData, "closing_time");
+  if ((openingTime && !TIME_PATTERN.test(openingTime)) || (closingTime && !TIME_PATTERN.test(closingTime))) {
+    return { ok: false, error: "Opening and closing time must be valid times." };
+  }
+  if (Boolean(openingTime) !== Boolean(closingTime)) {
+    return { ok: false, error: "Set both the opening and closing time, or leave both empty." };
+  }
+  if (openingTime && closingTime && openingTime === closingTime) {
+    return { ok: false, error: "Opening and closing time can't be the same. Leave both empty for open all day." };
+  }
+
   const area = text(formData, "area");
   const ownerName = text(formData, "owner_name");
   if ((area && area.length > 60) || (ownerName && ownerName.length > 80)) {
@@ -136,8 +149,8 @@ export function parseRestaurantForm(formData: FormData): ParseResult {
       cuisine_tags: cuisineTags,
       phone: text(formData, "phone"),
       address_text: text(formData, "address_text"),
-      opening_time: text(formData, "opening_time"),
-      closing_time: text(formData, "closing_time"),
+      opening_time: openingTime,
+      closing_time: closingTime,
       closed_days: parseClosedDays(formData),
       min_order_amount: minOrder,
       delivery_fee: deliveryFee,

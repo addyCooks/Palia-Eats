@@ -63,6 +63,23 @@ In the Supabase SQL Editor run:
 `select jobid, status, return_message, start_time from cron.job_run_details order by start_time desc limit 20;`
 to see recent runs and errors. A timer calls the site, so a broken site stops them too.
 
+**A restaurant says it never got its Monday summary email.** The weekly-summary timer tells Postgres
+"done" the moment it has *queued* the call to the site — not once the site actually answers. So if the
+site happened to be down or mid-deploy at exactly 9:30am Monday (India time), `cron.job_run_details`
+can still show that run as `succeeded`, with nothing to flag the miss until the next Monday. (This
+doesn't apply to the nightly tidy-up — it runs its deletes directly in the database, no call to the
+site involved, so a `failed` row there is a real failure.) To check and fix a suspected miss:
+1. **Admin → Settings → Message log** is the lasting record: search for the restaurant's notification
+   email. No row at all for that Monday (event name `weekly_summary_<week-start-date>`) means it was
+   skipped or never ran; a row with status `failed` shows the actual error.
+2. For the timer call itself (not kept as long — Supabase only holds this for about 6 hours), the
+   Supabase SQL Editor: `select * from net._http_response order by created desc limit 20;` — a non-2xx
+   `status_code` or an `error_msg` around 9:30am Monday means the call to the site didn't land.
+3. Re-run it by hand any time that week: `curl -X POST https://www.paliaeats.online/api/cron/weekly-summary
+   -H "Authorization: Bearer $CRON_SECRET"` (the secret is in Vercel's Environment Variables). This is
+   safe to run more than once — each restaurant is only ever emailed once per week, so one that already
+   got its email that week is silently skipped, not double-emailed.
+
 ## The admin lost the phone with the 2-step code
 Open your Supabase project → Authentication → Users → your account → remove the authenticator (factor). Log in
 with the password, then turn 2-step login on again under **Admin → Security**.

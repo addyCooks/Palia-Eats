@@ -15,15 +15,18 @@ const PHOTOS = {
 const ALL = Object.values(PHOTOS);
 
 const KEYWORDS: [RegExp, string][] = [
-  [/gulab|jamun|rasgull|rasmalai|kheer|halwa|phirni|sweet|dessert|mithai|ladoo|laddu|barfi|jalebi|ice ?cream|kulfi|cake|shake|lassi/i, PHOTOS.sweets],
+  [/gulab|jamun|rasgull|rasmalai|kheer|halwa|phirni|sweet|dessert|mithai|ladoo|laddu|barfi|jalebi|ice ?cream|kulfi|cake|shake|lassi|brownie|chocolate|pudding|custard|donut|doughnut|cookie|cupcake|waffle|pancake|fudge|tart|pastry/i, PHOTOS.sweets],
   [/noodle|chow ?mein|manchurian|momo|chilli|chili|fried rice|hakka|schezwan|szechuan|spring roll|chinese|dim ?sum|thukpa/i, PHOTOS.chinese],
   [/pasta|penne|spaghetti|macaroni|pizza|margherita|farmhouse|pepperoni|cheese|sandwich|burger|garlic bread|fries|wrap|roll/i, PHOTOS.pasta],
-  [/drink|cola|soda|juice|coffee|chai|tea|water|mojito|lemonade/i, PHOTOS.sweets],
   [/wing|tikka|tandoor|kebab|kabab|seekh|fry|fried|lollipop|65|grill|bbq|roast|leg|drumstick/i, PHOTOS.wings],
   [/dosa|idli|vada|wada|uttapam|sambar|sambhar|upma|appam|medu/i, PHOTOS.southIndian],
   [/biryani|pulao|pilaf|yakhni/i, PHOTOS.biryani],
   [/curry|masala|butter|paneer|dal|daal|korma|kadai|kadhai|rice|thali|chicken|mutton|egg|naan|roti|paratha|sabzi|kofta|chana|rajma|keema|handi/i, PHOTOS.butterChicken],
 ];
+
+// Stock photos that never look like a meat dish — the only pool a veg item's unmatched
+// fallback may land in, so a vegetarian dish can never be shown with a non-veg photo.
+const VEG_SAFE_PHOTOS = [PHOTOS.sweets, PHOTOS.pasta, PHOTOS.southIndian] as const;
 
 function hash(text: string): number {
   let h = 0;
@@ -31,15 +34,16 @@ function hash(text: string): number {
   return h;
 }
 
-export function placeholderForDish(name: string, id = ""): string {
+export function placeholderForDish(name: string, id = "", isVeg = false): string {
   for (const [pattern, photo] of KEYWORDS) {
     if (pattern.test(name)) return photo;
   }
-  return ALL[hash(id || name) % ALL.length];
+  const pool = isVeg ? VEG_SAFE_PHOTOS : ALL;
+  return pool[hash(id || name) % pool.length];
 }
 
-export function dishPhoto(item: { image_url: string | null; name: string; id?: string }): string {
-  return item.image_url || placeholderForDish(item.name, item.id);
+export function dishPhoto(item: { image_url: string | null; name: string; id?: string; is_veg?: boolean }): string {
+  return item.image_url || placeholderForDish(item.name, item.id, item.is_veg);
 }
 
 type CoverSource = { cover_url: string | null; id: string; name?: string; cuisine_tags?: string[]; tagline?: string | null };
@@ -61,3 +65,8 @@ export function restaurantAvatar(restaurant: CoverSource & { logo_url: string | 
 }
 
 export const isPlaceholder = (src: string) => src.startsWith("/placeholders/");
+
+// BUG-019: anything bundled under public/ (placeholders, and the per-dish stock photos
+// under /dishes/) is a plain file on disk that Next can resize/compress on the fly. An
+// uploaded photo's image_url is a Supabase Storage URL instead, already sized at upload time.
+export const isLocalPhoto = (src: string) => src.startsWith("/placeholders/") || src.startsWith("/dishes/");

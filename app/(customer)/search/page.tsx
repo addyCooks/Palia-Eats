@@ -34,24 +34,28 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     getActiveRestaurants(),
   ]);
 
-  // A dish's cuisine is its restaurant's cuisines. Options: most common first.
-  const cuisinesOf = new Map(restaurants.map((r) => [r.id, r.cuisine_tags]));
-  const cuisineCounts = new Map<string, number>();
-  for (const r of restaurants) for (const tag of r.cuisine_tags) cuisineCounts.set(tag, (cuisineCounts.get(tag) ?? 0) + 1);
-  const cuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
+  // A dish's category is its own menu section (e.g. "Desserts"), not its restaurant's
+  // cuisine tags — a cafe tagged "Desserts" still sells sandwiches. Options: most common first.
+  const categoryCounts = new Map<string, number>();
+  for (const dish of dishes) {
+    const name = dish.menu_categories?.name;
+    if (name) categoryCounts.set(name, (categoryCounts.get(name) ?? 0) + 1);
+  }
+  const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
   const filterable = dishes.map((dish) => ({
     price: Number(dish.price),
     is_veg: dish.is_veg,
     contains_egg: dish.contains_egg,
-    cuisines: cuisinesOf.get(dish.restaurant_id) ?? [],
+    category: dish.menu_categories?.name ?? null,
   }));
   const matching = dishes.filter((_, i) => matchesFilters(filterable[i], filters));
 
   const needle = query.toLowerCase();
+  const matchingRestaurantIds = new Set(matching.map((dish) => dish.restaurant_id));
   const matchingRestaurants = needle
     ? restaurants.filter(
         (r) =>
-          (!filters.cuisine.length || r.cuisine_tags.some((tag) => filters.cuisine.includes(tag))) &&
+          (!filters.category.length || matchingRestaurantIds.has(r.id)) &&
           [r.name, r.tagline ?? "", r.area ?? "", ...r.cuisine_tags].some((text) => text.toLowerCase().includes(needle)),
       )
     : [];
@@ -75,7 +79,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         {/* A new search keeps the chosen filters */}
         {filters.sort !== "relevance" && <input type="hidden" name="sort" value={filters.sort} />}
         {filters.diet.length > 0 && <input type="hidden" name="diet" value={filters.diet.join(",")} />}
-        {filters.cuisine.length > 0 && <input type="hidden" name="cuisine" value={filters.cuisine.join(",")} />}
+        {filters.category.length > 0 && <input type="hidden" name="category" value={filters.category.join(",")} />}
         {filters.min !== null && <input type="hidden" name="min" value={filters.min} />}
         {filters.max !== null && <input type="hidden" name="max" value={filters.max} />}
         <label className="flex h-[52px] items-center gap-3 rounded-[14px] border-2 border-brand bg-surface pl-4 pr-2 text-base lg:h-[60px] lg:border-0 lg:pl-5 lg:text-lg lg:shadow-[0_4px_14px_rgba(120,70,0,.06)]">
@@ -126,7 +130,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           </p>
         )}
         <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <FiltersSheet query={query} filters={filters} dishes={filterable} cuisines={cuisines} bounds={priceBounds(filterable)} />
+          <FiltersSheet query={query} filters={filters} dishes={filterable} categories={categories} bounds={priceBounds(filterable)} />
           <nav aria-label={t("sort.nav")} className="flex gap-2">
             {SORTS.map((s) => (
               <Link

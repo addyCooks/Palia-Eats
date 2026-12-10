@@ -20,6 +20,13 @@ export type MenuItemInput = {
 
 export const MAX_PRICE = 100_000;
 
+// A cash/UPI business can collect ₹1 and ₹0.50 amounts without trouble; anything finer
+// (₹90.99) is awkward to collect exactly in cash. Not a hard rule (BUG-014) — just what the
+// panel warns about while a price is being typed.
+export function isRoundCashAmount(price: number): boolean {
+  return Math.round(price * 100) % 50 === 0;
+}
+
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

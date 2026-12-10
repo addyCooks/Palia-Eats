@@ -26,6 +26,7 @@ export async function getActiveRestaurants(): Promise<Restaurant[]> {
 
 export type PublicDish = MenuItem & {
   restaurants: { name: string; slug: string; rating_avg: number | null; rating_count: number; theme: Restaurant["theme"] };
+  menu_categories: { name: string } | null;
 };
 
 // Dishes for the home page and search: available dishes of visible restaurants.
@@ -37,7 +38,7 @@ export async function getPublicDishes({ search = "", limit = 8 }: { search?: str
 
   let query = supabase
     .from("menu_items")
-    .select("*, restaurants!inner(name, slug, rating_avg, rating_count, theme, is_active)")
+    .select("*, restaurants!inner(name, slug, rating_avg, rating_count, theme, is_active), menu_categories(name)")
     .eq("is_available", true)
     .order("is_bestseller", { ascending: false })
     .order("sort_order")

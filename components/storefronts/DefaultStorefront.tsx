@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { StorefrontProps } from "@/components/storefronts/types";
 import { formatPrice } from "@/lib/utils/format";
-import { describeClosedDays, formatTime, getRestaurantStatus } from "@/lib/utils/hours";
+import { describeClosedDays, formatTime, getRestaurantStatus, hasHoursWindow } from "@/lib/utils/hours";
 import { restaurantCover } from "@/lib/utils/placeholder";
 import { CartBar } from "@/components/cart/CartBar";
 import { ClosedBanner } from "@/components/restaurant/ClosedBanner";
@@ -48,7 +48,9 @@ export async function DefaultStorefront({ restaurant, categories, items, favouri
   const closedDays = describeClosedDays(restaurant.closed_days, t);
   const kicker = [
     restaurant.area,
-    restaurant.closing_time && status.canOrder ? t("store.open_till", { time: formatTime(restaurant.closing_time) }) : status.label,
+    restaurant.closing_time && hasHoursWindow(restaurant) && status.canOrder
+      ? t("store.open_till", { time: formatTime(restaurant.closing_time) })
+      : status.label,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -58,7 +60,7 @@ export async function DefaultStorefront({ restaurant, categories, items, favouri
   const facts = [
     restaurant.delivery_fee > 0 ? t("store.delivery", { amount: rupees(restaurant.delivery_fee) }) : t("store.free_delivery"),
     restaurant.min_order_amount > 0 ? t("card.min", { amount: rupees(restaurant.min_order_amount) }) : null,
-    restaurant.opening_time && restaurant.closing_time
+    restaurant.opening_time && restaurant.closing_time && hasHoursWindow(restaurant)
       ? `${formatTime(restaurant.opening_time)} – ${formatTime(restaurant.closing_time)}`
       : null,
   ].filter(Boolean) as string[];

@@ -529,7 +529,7 @@ export async function getAdminCustomer(id: string) {
   const [profile, addresses, orders, emails] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, role, full_name, phone, whatsapp_phone, created_at, is_blocked")
+      .select("id, role, full_name, phone, whatsapp_phone, whatsapp_opt_in, created_at, is_blocked")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("customer_addresses").select("*").eq("user_id", id).order("is_default", { ascending: false }),

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/utils/format";
 import { dishPhoto } from "@/lib/utils/placeholder";
 import { publicRating } from "@/lib/utils/rating";
 import { Photo } from "@/components/ui/Photo";
+import { VegMark } from "@/components/menu/VegMark";
 import { useT } from "@/lib/i18n/client";
 
 const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
@@ -49,10 +50,15 @@ export function DishPlateCard({
       >
         <Photo src={dishPhoto(dish)} alt="" sizes="132px" />
       </span>
-      <span
-        className={`line-clamp-2 font-semibold leading-tight lg:min-h-10 lg:text-base ${compact ? "min-h-[31px] text-[12px]" : "min-h-9 text-sm"}`}
-      >
-        {dish.name}
+      <span className="flex items-start justify-center gap-1">
+        <span className="mt-0.5">
+          <VegMark isVeg={dish.is_veg} egg={dish.contains_egg} />
+        </span>
+        <span
+          className={`line-clamp-2 font-semibold leading-tight lg:min-h-10 lg:text-base ${compact ? "min-h-[31px] text-[12px]" : "min-h-9 text-sm"}`}
+        >
+          {dish.name}
+        </span>
       </span>
       <span className={`line-clamp-1 lg:text-xs ${compact ? "text-[10.5px]" : "text-xs"} ${highlight ? "opacity-80" : "text-stone-500"}`}>
         {meta}

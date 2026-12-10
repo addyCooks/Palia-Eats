@@ -9,6 +9,7 @@ import {
   type MenuFormState,
 } from "@/lib/actions/menu";
 import type { MenuCategory, MenuItem } from "@/types/app";
+import { isRoundCashAmount } from "@/lib/validation/menu";
 import { placeholderForDish } from "@/lib/utils/placeholder";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { FormToggle } from "@/components/ui/Toggle";
@@ -41,12 +42,14 @@ const fieldClass =
 function Field({
   label,
   hint,
+  warn,
   wide,
   children,
   htmlFor,
 }: {
   label: string;
   hint?: string;
+  warn?: boolean;
   wide?: boolean;
   children: React.ReactNode;
   htmlFor: string;
@@ -57,9 +60,18 @@ function Field({
         {label}
       </label>
       {children}
-      {hint && <span className="text-xs text-stone-500">{hint}</span>}
+      {hint && <span className={`text-xs ${warn ? "font-medium text-amber-700" : "text-stone-500"}`}>{hint}</span>}
     </div>
   );
+}
+
+// BUG-014: a cash/UPI business can collect round ₹1 / ₹0.50 amounts without trouble; a
+// finer price (₹90.99) is awkward to collect exactly in cash. Not a hard rule — just a
+// nudge while the price is being typed.
+function cashHint(value: string): string | undefined {
+  const price = Number(value);
+  if (value.trim() === "" || !Number.isFinite(price) || isRoundCashAmount(price)) return undefined;
+  return "Not a round cash amount — ₹1 or ₹0.50 steps are easier to collect.";
 }
 
 // The dish editor (v2 9b): round photo with in-stock and bestseller switches on the left,
@@ -79,6 +91,8 @@ export function MenuItemForm({
     undefined,
   );
   const [name, setName] = useState(item?.name ?? "");
+  const [price, setPrice] = useState(item?.price != null ? String(item.price) : "");
+  const [halfPrice, setHalfPrice] = useState(item?.half_price != null ? String(item.half_price) : "");
   const [categoryId, setCategoryId] = useState(item?.category_id ?? defaultCategoryId ?? "");
   const [diet, setDiet] = useState<string>(item ? (item.is_veg ? "veg" : item.contains_egg ? "egg" : "nonveg") : "veg");
   const categoryName = categories.find((category) => category.id === categoryId)?.name;
@@ -163,7 +177,7 @@ export function MenuItemForm({
               className={fieldClass}
             />
           </Field>
-          <Field label="Price (₹)" htmlFor="price">
+          <Field label="Price (₹)" htmlFor="price" hint={cashHint(price)} warn>
             <input
               id="price"
               name="price"
@@ -172,7 +186,8 @@ export function MenuItemForm({
               min="0"
               step="0.01"
               required
-              defaultValue={item?.price}
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
               className={fieldClass}
             />
           </Field>
@@ -205,7 +220,12 @@ export function MenuItemForm({
               className={`${fieldClass} py-3 leading-[1.45]`}
             />
           </Field>
-          <Field label="Half plate price (₹)" htmlFor="half_price" hint="Leave empty if there is no half plate.">
+          <Field
+            label="Half plate price (₹)"
+            htmlFor="half_price"
+            hint={cashHint(halfPrice) ?? "Leave empty if there is no half plate."}
+            warn={Boolean(cashHint(halfPrice))}
+          >
             <input
               id="half_price"
               name="half_price"
@@ -213,7 +233,8 @@ export function MenuItemForm({
               inputMode="decimal"
               min="0"
               step="0.01"
-              defaultValue={item?.half_price ?? ""}
+              value={halfPrice}
+              onChange={(event) => setHalfPrice(event.target.value)}
               className={fieldClass}
             />
           </Field>

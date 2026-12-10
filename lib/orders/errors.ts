@@ -36,6 +36,8 @@ export function orderErrorMessage(code: string, detail?: string | null, t: T = m
       return t("err.account_blocked");
     case "notes_too_long":
       return t("err.notes_too_long");
+    case "too_late":
+      return t("ord.cancel_error");
     default:
       return t("err.default");
   }
