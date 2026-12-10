@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getFavouriteState } from "@/lib/queries/favourites";
 import { getActiveRestaurants, getPublicMenu, getRestaurantBySlug } from "@/lib/queries/public";
 import { getReminderState } from "@/lib/queries/reminders";
+import { getMyLoyaltyProgress } from "@/lib/queries/account";
 import { getRestaurantStatus } from "@/lib/utils/hours";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { FunnelBeacon } from "@/components/analytics/FunnelBeacon";
@@ -71,9 +72,10 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
     );
   }
 
-  const [{ categories, items }, favourites] = await Promise.all([
+  const [{ categories, items }, favourites, loyalty] = await Promise.all([
     getPublicMenu(restaurant.id),
     getFavouriteState(restaurant.id),
+    restaurant.loyalty_enabled ? getMyLoyaltyProgress(restaurant.id) : Promise.resolve(null),
   ]);
 
   return (
@@ -97,7 +99,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
           { table: "menu_items", filter: `restaurant_id=eq.${restaurant.id}` },
         ]}
       />
-      <Storefront restaurant={restaurant} categories={categories} items={items} favourites={favourites} />
+      <Storefront restaurant={restaurant} categories={categories} items={items} favourites={favourites} loyalty={loyalty} />
     </>
   );
 }

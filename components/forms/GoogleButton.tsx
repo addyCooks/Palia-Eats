@@ -37,7 +37,7 @@ function Submit() {
 
 // Only shown when NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true (after Google is set up
 // in Supabase), so visitors never see a button that doesn't work.
-export function GoogleButton({ next }: { next?: string }) {
+export function GoogleButton({ next, referralCode }: { next?: string; referralCode?: string }) {
   const t = useT();
   if (process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED !== "true") return null;
 
@@ -45,6 +45,7 @@ export function GoogleButton({ next }: { next?: string }) {
     <>
       <form action={signInWithGoogle}>
         <input type="hidden" name="next" value={next ?? ""} />
+        <input type="hidden" name="ref" value={referralCode ?? ""} />
         <Submit />
       </form>
       <div className="flex items-center gap-3 text-xs text-stone-500">

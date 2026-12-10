@@ -3,8 +3,10 @@ import Link from "next/link";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { logout } from "@/lib/actions/auth";
 import { getT } from "@/lib/i18n/server";
+import { getMyReferralInfo } from "@/lib/queries/account";
 import { AccountCard } from "@/components/account/AccountCard";
 import { DeleteAccountCard } from "@/components/account/DeleteAccountCard";
+import { ReferralCard } from "@/components/account/ReferralCard";
 import { ChangePasswordForm } from "@/components/forms/ChangePasswordForm";
 import { ProfileForm } from "@/components/forms/ProfileForm";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
@@ -25,6 +27,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   const t = await getT();
   const profile = await requireUser("/account");
   const user = await getCurrentUser();
+  const referral = await getMyReferralInfo();
   const notice = (await searchParams).notice;
   const name = profile.full_name?.trim() || t("account.default_name");
   // People who signed in only with Google have no password of their own to change.
@@ -93,6 +96,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           <h2 className="text-lg font-semibold lg:hidden">{t("account.section.details")}</h2>
           <ProfileForm profile={profile} email={user?.email ?? ""} />
         </section>
+
+        {referral && <ReferralCard referralCode={referral.referralCode} creditBalance={referral.creditBalance} />}
 
         <section className="flex items-center justify-between gap-3 rounded-[18px] bg-surface p-4 shadow-card">
           <span className="text-[15px] font-medium">{t("account.language")}</span>

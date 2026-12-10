@@ -66,6 +66,7 @@ export async function signup(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const next = String(formData.get("next") ?? "");
+  const ref = String(formData.get("ref") ?? "").trim().slice(0, 12);
 
   if (!fullName || !email || !password) {
     return { error: t("auth.fill_all") };
@@ -79,6 +80,7 @@ export async function signup(
 
   const origin = await getOrigin();
   const callbackNext = safeNextPath(next) ?? "/";
+  const refParam = ref ? `&ref=${encodeURIComponent(ref)}` : "";
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -86,7 +88,7 @@ export async function signup(
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(callbackNext)}`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(callbackNext)}${refParam}`,
     },
   });
 
@@ -94,8 +96,10 @@ export async function signup(
     return { error: error.message };
   }
 
-  // If email confirmation is switched off, Supabase logs the user in immediately.
+  // If email confirmation is switched off, Supabase logs the user in immediately, so the
+  // confirmation-link callback (which would otherwise redeem it) never runs -- do it here.
   if (data.session) {
+    if (ref) await supabase.rpc("redeem_referral_code", { p_code: ref });
     redirect(postLoginPath(next, "customer"));
   }
 
@@ -162,13 +166,14 @@ export async function resetPassword(
 
 export async function signInWithGoogle(formData: FormData) {
   const next = safeNextPath(String(formData.get("next") ?? "")) ?? "/";
+  const ref = String(formData.get("ref") ?? "").trim().slice(0, 12);
   const origin = await getOrigin();
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`,
     },
   });
 

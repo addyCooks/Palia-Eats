@@ -27,7 +27,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const profile = await getProfile();
   if (profile) redirect(postLoginPath(next, profile.role));
 
-  const signupHref = next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
+  const refParam = typeof params.ref === "string" ? params.ref.trim().slice(0, 12) : "";
+  const signupHref = next
+    ? `/signup?next=${encodeURIComponent(next)}${refParam ? `&ref=${encodeURIComponent(refParam)}` : ""}`
+    : refParam
+      ? `/signup?ref=${encodeURIComponent(refParam)}`
+      : "/signup";
 
   return (
     <>
@@ -40,7 +45,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {errorMessages[error]}
         </p>
       )}
-      <GoogleButton next={next ?? undefined} />
+      <GoogleButton next={next ?? undefined} referralCode={refParam || undefined} />
       <LoginForm next={next ?? undefined} />
       <p className="text-center text-sm text-stone-600">
         {t("auth.login.new_here")}{" "}

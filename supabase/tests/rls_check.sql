@@ -106,6 +106,21 @@ begin
   begin update public.profiles set whatsapp_phone = '919999900009' where id = cust_id;
     raise exception 'FAIL: customer can set own whatsapp_phone';
   exception when insufficient_privilege then null; end;
+  -- Referrals: a customer can read their own code/credit but never write them directly.
+  begin update public.profiles set credit_balance = 99999 where id = cust_id;
+    raise exception 'FAIL: customer can set own credit_balance';
+  exception when insufficient_privilege then null; end;
+  begin update public.profiles set referred_by = other_id where id = cust_id;
+    raise exception 'FAIL: customer can set own referred_by directly';
+  exception when insufficient_privilege then null; end;
+  begin update public.profiles set referral_code = 'ABCDEF' where id = cust_id;
+    raise exception 'FAIL: customer can set own referral_code';
+  exception when insufficient_privilege then null; end;
+  select count(*) into n from public.loyalty_redemptions;
+  if n <> 0 then raise exception 'FAIL: customer can read loyalty redemptions'; end if;
+  begin insert into public.loyalty_redemptions (restaurant_id, customer_id) values (rest_id, cust_id);
+    raise exception 'FAIL: customer can redeem their own loyalty reward';
+  exception when insufficient_privilege then null; end;
   begin perform 1 from public.whatsapp_sessions; raise exception 'FAIL: customer can read WhatsApp sessions';
   exception when insufficient_privilege then null; end;
   begin perform 1 from public.whatsapp_processed; raise exception 'FAIL: customer can read WhatsApp message ids';

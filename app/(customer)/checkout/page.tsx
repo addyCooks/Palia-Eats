@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
-import { getMyAddresses } from "@/lib/queries/account";
+import { getMyAddresses, getMyReferralInfo } from "@/lib/queries/account";
 import { CheckoutView } from "@/components/checkout/CheckoutView";
 import { FunnelBeacon } from "@/components/analytics/FunnelBeacon";
 
@@ -13,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CheckoutPage({ searchParams }: PageProps<"/checkout">) {
   const profile = await requireUser("/checkout");
   const addresses = await getMyAddresses();
+  const referral = await getMyReferralInfo();
 
   // ?address=<id> is set when the customer has just added an address here.
   const { address } = await searchParams;
@@ -26,6 +27,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
         addresses={addresses}
         profilePhone={profile.phone}
         initialAddressId={initialAddressId}
+        creditBalance={referral?.creditBalance ?? 0}
       />
     </main>
   );

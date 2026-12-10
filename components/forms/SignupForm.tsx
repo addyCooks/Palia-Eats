@@ -8,7 +8,7 @@ import { BotTraps } from "@/components/forms/BotTraps";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
-export function SignupForm({ next }: { next?: string }) {
+export function SignupForm({ next, referralCode }: { next?: string; referralCode?: string }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(signup, undefined);
 
@@ -23,6 +23,7 @@ export function SignupForm({ next }: { next?: string }) {
   return (
     <form onSubmit={keepValues(formAction)} className="relative flex flex-col gap-4">
       <input type="hidden" name="next" value={next ?? ""} />
+      <input type="hidden" name="ref" value={referralCode ?? ""} />
       <BotTraps />
       <Input
         label={t("auth.field.full_name")}

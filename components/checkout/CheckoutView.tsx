@@ -19,11 +19,12 @@ type CheckoutViewProps = {
   addresses: Address[];
   profilePhone: string | null;
   initialAddressId?: string;
+  creditBalance: number;
 };
 
 const UPI_NOTE = "Paying by UPI on delivery.";
 
-export function CheckoutView({ addresses, profilePhone, initialAddressId }: CheckoutViewProps) {
+export function CheckoutView({ addresses, profilePhone, initialAddressId, creditBalance }: CheckoutViewProps) {
   const t = useT();
   const PAYMENTS = [
     { key: "cash", name: t("common.cod"), note: t("co.pay_cash_note") },
@@ -43,6 +44,7 @@ export function CheckoutView({ addresses, profilePhone, initialAddressId }: Chec
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
+  const [applyCredit, setApplyCredit] = useState(creditBalance > 0);
 
   // Compare the saved cart with the live menu (prices, sold-out items, delivery fee).
   const { notices, status, checking, refresh: refreshCart } = useCartSync();
@@ -77,6 +79,8 @@ export function CheckoutView({ addresses, profilePhone, initialAddressId }: Chec
 
   const shortfall = restaurant.minOrderAmount - subtotal;
   const canOrder = status ? status.canOrder : true;
+  const discount = applyCredit ? Math.min(creditBalance, total) : 0;
+  const payableTotal = Math.round((total - discount) * 100) / 100;
 
   let blocker: string | null = null;
   if (!canOrder) blocker = status?.label ?? t("co.blocker_closed");
@@ -99,7 +103,8 @@ export function CheckoutView({ addresses, profilePhone, initialAddressId }: Chec
         items: cart.items.map((item) => ({ id: item.menuItemId, quantity: item.quantity, variant: item.variant })),
         addressId,
         notes: fullNotes,
-        expectedTotal: total,
+        expectedTotal: payableTotal,
+        applyCredit,
       });
 
       if ("orderId" in result) {
@@ -268,9 +273,30 @@ export function CheckoutView({ addresses, profilePhone, initialAddressId }: Chec
           <span>{t("co.delivery_fee")}</span>
           <span className="tabular-nums">{restaurant.deliveryFee > 0 ? formatPrice(restaurant.deliveryFee) : t("cart.free")}</span>
         </div>
+
+        {creditBalance > 0 && (
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm">
+            <span className="flex flex-col">
+              <span className="font-semibold text-amber-900">{t("co.use_credit", { amount: formatPrice(creditBalance) })}</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={applyCredit}
+              onChange={(e) => setApplyCredit(e.target.checked)}
+              className="size-5 shrink-0 accent-brand"
+            />
+          </label>
+        )}
+        {discount > 0 && (
+          <div className="flex justify-between text-sm font-medium text-accent">
+            <span>{t("co.credit_applied")}</span>
+            <span className="tabular-nums">-{formatPrice(discount)}</span>
+          </div>
+        )}
+
         <div className="flex justify-between text-xl font-bold">
           <span>{t("co.to_pay")}</span>
-          <span className="tabular-nums">{formatPrice(total)}</span>
+          <span className="tabular-nums">{formatPrice(payableTotal)}</span>
         </div>
 
         {error && (
@@ -310,7 +336,7 @@ export function CheckoutView({ addresses, profilePhone, initialAddressId }: Chec
                 {t("co.placing")}
               </>
             ) : (
-              t("co.place", { amount: formatPrice(total) })
+              t("co.place", { amount: formatPrice(payableTotal) })
             )}
           </button>
         )}

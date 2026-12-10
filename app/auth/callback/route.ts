@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
   const next = searchParams.get("next");
+  const ref = searchParams.get("ref");
 
   const supabase = await createClient();
   let userId: string | null = null;
@@ -34,6 +35,8 @@ export async function GET(request: NextRequest) {
   }
 
   if (userId) {
+    // No-op if there's no ref, or this account already has a referrer.
+    if (ref) await supabase.rpc("redeem_referral_code", { p_code: ref });
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")

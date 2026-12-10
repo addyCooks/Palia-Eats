@@ -14,6 +14,7 @@ export type PlaceOrderInput = {
   addressId: string;
   notes: string;
   expectedTotal: number;
+  applyCredit?: boolean;
 };
 
 export type PlaceOrderResult =
@@ -57,6 +58,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     p_address_id: input.addressId,
     p_notes: String(input.notes ?? "").slice(0, 400) || null,
     p_expected_total: Math.round(input.expectedTotal * 100) / 100,
+    p_apply_credit: Boolean(input.applyCredit),
   });
 
   if (error || !data) {

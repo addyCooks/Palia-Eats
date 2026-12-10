@@ -21,15 +21,17 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   if (profile) redirect(postLoginPath(next, profile.role));
 
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+  const refParam = typeof params.ref === "string" ? params.ref.trim().slice(0, 12) : "";
 
   return (
     <>
       <div className="flex flex-col gap-1.5 sm:text-center">
         <h1 className="font-display text-[34px] leading-[1.05]">{t("auth.signup.title")}</h1>
         <p className="text-[15px] text-stone-600">{t("auth.signup.subtitle")}</p>
+        {refParam && <p className="text-[15px] font-medium text-accent">{t("auth.signup.referred")}</p>}
       </div>
-      <GoogleButton next={next ?? undefined} />
-      <SignupForm next={next ?? undefined} />
+      <GoogleButton next={next ?? undefined} referralCode={refParam || undefined} />
+      <SignupForm next={next ?? undefined} referralCode={refParam || undefined} />
       <p className="text-center text-sm text-stone-600">
         {t("auth.signup.have_account")}{" "}
         <Link href={loginHref} className="font-semibold text-accent hover:underline">

@@ -17,7 +17,7 @@ const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 // The standard restaurant website (v2 5b on laptops, 6a on phones). Accent colors come
 // from the restaurant's own theme.
-export async function DefaultStorefront({ restaurant, categories, items, favourites }: StorefrontProps) {
+export async function DefaultStorefront({ restaurant, categories, items, favourites, loyalty }: StorefrontProps) {
   const t = await getT();
   const status = getRestaurantStatus(restaurant, new Date(), t);
   const brand = restaurant.theme.brand ?? "#f5a524";
@@ -152,6 +152,29 @@ export async function DefaultStorefront({ restaurant, categories, items, favouri
         </section>
 
         <div className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-32 lg:px-12 lg:pb-12 lg:pt-8">
+          {loyalty && (
+            <div className="mb-4 mt-4 flex flex-col gap-2 rounded-[16px] bg-amber-50 p-4 text-sm text-amber-900 lg:mt-0">
+              {loyalty.progress >= loyalty.ordersRequired ? (
+                <p className="font-semibold">{t("store.loyalty.ready", { reward: loyalty.rewardText })}</p>
+              ) : (
+                <>
+                  <p className="font-semibold">
+                    {t("store.loyalty.progress", {
+                      done: Math.min(loyalty.progress, loyalty.ordersRequired),
+                      required: loyalty.ordersRequired,
+                      reward: loyalty.rewardText,
+                    })}
+                  </p>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-amber-200/70">
+                    <div
+                      className="h-full rounded-full bg-amber-500"
+                      style={{ width: `${Math.min(100, (loyalty.progress / loyalty.ordersRequired) * 100)}%` }}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           <StorefrontMenu restaurant={restaurant} sections={sections} canOrder={status.canOrder} favourites={favourites} />
 
           {/* About and contact */}

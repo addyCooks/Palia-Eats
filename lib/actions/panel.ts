@@ -171,3 +171,76 @@ export async function panelReadyToGoLive(): Promise<PanelActionResult> {
   after(() => emailRestaurantReady({ id: restaurant.id, name: restaurant.name, dishes: count }));
   return {};
 }
+
+// Loyalty nudge: entirely the restaurant's own choice. Counting is automatic; honouring the
+// reward (often "free item", not a fixed amount) stays a human call -- see redeemLoyaltyReward.
+export async function setLoyaltySettings(input: {
+  enabled: boolean;
+  ordersRequired: number;
+  rewardText: string;
+}): Promise<PanelActionResult> {
+  const restaurant = await getPanelRestaurant();
+  if (!restaurant) return { error: SESSION_EXPIRED };
+
+  const ordersRequired = Math.round(Number(input.ordersRequired));
+  if (!Number.isFinite(ordersRequired) || ordersRequired < 1 || ordersRequired > 50) {
+    return { error: "Choose a number of orders between 1 and 50." };
+  }
+  const rewardText = String(input.rewardText ?? "").trim().slice(0, 120);
+  if (input.enabled && !rewardText) {
+    return { error: "Say what the reward is, e.g. \"Free Gulab Jamun\"." };
+  }
+
+  const { error } = await createAdminClient()
+    .from("restaurants")
+    .update({
+      loyalty_enabled: Boolean(input.enabled),
+      loyalty_orders_required: ordersRequired,
+      loyalty_reward_text: rewardText || null,
+    })
+    .eq("id", restaurant.id);
+  if (error) return { error: "Could not save. Please try again." };
+
+  revalidatePath("/panel/settings");
+  revalidatePath(`/restaurants/${restaurant.slug}`);
+  return {};
+}
+
+export type LoyaltyCustomer = { customerId: string; customerName: string; phone: string | null; progress: number };
+
+// Everyone who has ordered here, with their progress since their last redemption.
+export async function getLoyaltyProgress(): Promise<LoyaltyCustomer[]> {
+  const restaurant = await getPanelRestaurant();
+  if (!restaurant) return [];
+
+  const { data } = await createAdminClient().rpc("list_loyalty_progress", { p_restaurant_id: restaurant.id });
+  const rows = (data ?? []) as {
+    customer_id: string;
+    customer_name: string | null;
+    phone: string | null;
+    progress: number;
+  }[];
+  return rows
+    .map((row) => ({
+      customerId: row.customer_id,
+      customerName: row.customer_name ?? "Customer",
+      phone: row.phone,
+      progress: Number(row.progress),
+    }))
+    .sort((a, b) => b.progress - a.progress);
+}
+
+// The restaurant has handed over the reward in person; this resets that customer's count.
+export async function redeemLoyaltyReward(customerId: string): Promise<PanelActionResult> {
+  const restaurant = await getPanelRestaurant();
+  if (!restaurant) return { error: SESSION_EXPIRED };
+  if (!isUuid(customerId)) return { error: "Could not find that customer." };
+
+  const { error } = await createAdminClient()
+    .from("loyalty_redemptions")
+    .insert({ restaurant_id: restaurant.id, customer_id: customerId });
+  if (error) return { error: "Could not save. Please try again." };
+
+  revalidatePath("/panel/settings");
+  return {};
+}

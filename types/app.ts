@@ -55,6 +55,10 @@ export type Restaurant = {
   rating_avg: number | null;
   rating_count: number;
   created_at?: string;
+  // Loyalty nudge: off unless the restaurant has turned it on for its own customers.
+  loyalty_enabled: boolean;
+  loyalty_orders_required: number;
+  loyalty_reward_text: string | null;
 };
 
 // Admin-only fields (table `restaurant_private`).

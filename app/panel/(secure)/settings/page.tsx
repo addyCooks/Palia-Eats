@@ -5,12 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelRestaurant } from "@/lib/panel/session";
 import { getRestaurantStatus } from "@/lib/utils/hours";
 import { formatPrice } from "@/lib/utils/format";
+import { getLoyaltyProgress } from "@/lib/actions/panel";
 import { HoursForm } from "@/components/panel/HoursForm";
 import { OpenClosedSwitch } from "@/components/panel/OpenClosedSwitch";
 import { ShareCard } from "@/components/restaurant/ShareCard";
 import { PageHeader, Panel } from "@/components/ui/page";
 import { PanelHelpCard } from "@/components/support/PanelHelp";
 import { SummaryEmailCard } from "@/components/panel/SummaryEmailCard";
+import { LoyaltyCard } from "@/components/panel/LoyaltyCard";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -19,9 +21,15 @@ export default async function PanelSettingsPage() {
   if (!restaurant) redirect("/panel/locked");
 
   const admin = createAdminClient();
-  const [{ data: charges }, { data: priv }] = await Promise.all([
+  const [{ data: charges }, { data: priv }, { data: loyalty }, ready] = await Promise.all([
     admin.from("restaurants").select("delivery_fee, min_order_amount").eq("id", restaurant.id).single(),
     admin.from("restaurant_private").select("weekly_summary").eq("restaurant_id", restaurant.id).maybeSingle(),
+    admin
+      .from("restaurants")
+      .select("loyalty_enabled, loyalty_orders_required, loyalty_reward_text")
+      .eq("id", restaurant.id)
+      .single(),
+    getLoyaltyProgress(),
   ]);
 
   return (
@@ -64,6 +72,12 @@ export default async function PanelSettingsPage() {
         </div>
         <div className="flex flex-col gap-5">
           <ShareCard name={restaurant.name} slug={restaurant.slug} />
+          <LoyaltyCard
+            enabled={loyalty?.loyalty_enabled ?? false}
+            ordersRequired={loyalty?.loyalty_orders_required ?? 5}
+            rewardText={loyalty?.loyalty_reward_text ?? null}
+            ready={ready}
+          />
           <SummaryEmailCard enabled={priv?.weekly_summary !== false} />
           <PanelHelpCard restaurantName={restaurant.name} />
         </div>
