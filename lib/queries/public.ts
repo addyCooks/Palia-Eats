@@ -2,15 +2,23 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth/session";
 import type { MenuCategory, MenuItem, Restaurant } from "@/types/app";
 
-// Reads for the public website. Only restaurants marked visible are returned.
+// Reads for the public website. Only restaurants marked visible (is_active) are returned to
+// an ordinary visitor. An admin also sees hidden ones (e.g. a restaurant still "setting up", or
+// a not-yet-public demo restaurant) here, in search, and on a restaurant's own page, so the
+// admin can browse the site as it will look once everything is live — handy for a demo video
+// or a screenshot. This never affects ordering: place_order_core re-checks is_active itself in
+// the database, so a hidden restaurant still can't actually receive an order, no matter who
+// viewed the page or what it showed them.
+async function visibleToViewer() {
+  const profile = await getProfile();
+  return profile?.role === "admin";
+}
 
 export async function getActiveRestaurants(): Promise<Restaurant[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("restaurants")
-    .select("*")
-    .eq("is_active", true)
-    .order("name");
+  let query = supabase.from("restaurants").select("*");
+  if (!(await visibleToViewer())) query = query.eq("is_active", true);
+  const { data, error } = await query.order("name");
 
   if (error) throw new Error(`Could not load restaurants: ${error.message}`);
   return (data ?? []) as Restaurant[];
@@ -31,10 +39,10 @@ export async function getPublicDishes({ search = "", limit = 8 }: { search?: str
     .from("menu_items")
     .select("*, restaurants!inner(name, slug, rating_avg, rating_count, theme, is_active)")
     .eq("is_available", true)
-    .eq("restaurants.is_active", true)
     .order("is_bestseller", { ascending: false })
     .order("sort_order")
     .limit(limit);
+  if (!(await visibleToViewer())) query = query.eq("restaurants.is_active", true);
   if (q) query = query.or(`name.ilike.*${q}*,description.ilike.*${q}*`);
 
   const { data, error } = await query;
@@ -42,16 +50,10 @@ export async function getPublicDishes({ search = "", limit = 8 }: { search?: str
   return { dishes: (data ?? []) as PublicDish[], query: q };
 }
 
-// Everyone gets only visible (is_active) restaurants, except an admin, who can also open a
-// hidden one directly by its link (e.g. a "setting up" restaurant, or a not-yet-public demo)
-// to preview it. This never affects ordering: place_order_core re-checks is_active itself,
-// so a hidden restaurant still can't actually receive an order, no matter who views the page.
 export async function getRestaurantBySlug(slug: string): Promise<Restaurant | null> {
   const supabase = await createClient();
-  const profile = await getProfile();
-
   let query = supabase.from("restaurants").select("*").eq("slug", slug);
-  if (profile?.role !== "admin") query = query.eq("is_active", true);
+  if (!(await visibleToViewer())) query = query.eq("is_active", true);
   const { data, error } = await query.maybeSingle();
 
   if (error) throw new Error(`Could not load restaurant: ${error.message}`);
