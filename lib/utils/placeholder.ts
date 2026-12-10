@@ -8,6 +8,8 @@ const PHOTOS = {
   chinese: "/placeholders/chinese-platter.jpg",
   sweets: "/placeholders/gulab-jamun.jpg",
   pasta: "/placeholders/pasta.jpg",
+  southIndian: "/placeholders/dosa.jpg",
+  biryani: "/placeholders/biryani.jpg",
 } as const;
 
 const ALL = Object.values(PHOTOS);
@@ -18,7 +20,9 @@ const KEYWORDS: [RegExp, string][] = [
   [/pasta|penne|spaghetti|macaroni|pizza|margherita|farmhouse|pepperoni|cheese|sandwich|burger|garlic bread|fries|wrap|roll/i, PHOTOS.pasta],
   [/drink|cola|soda|juice|coffee|chai|tea|water|mojito|lemonade/i, PHOTOS.sweets],
   [/wing|tikka|tandoor|kebab|kabab|seekh|fry|fried|lollipop|65|grill|bbq|roast|leg|drumstick/i, PHOTOS.wings],
-  [/curry|masala|butter|paneer|dal|daal|korma|kadai|kadhai|biryani|pulao|rice|thali|chicken|mutton|egg|naan|roti|paratha|sabzi|kofta|chana|rajma|keema|handi/i, PHOTOS.butterChicken],
+  [/dosa|idli|vada|wada|uttapam|sambar|sambhar|upma|appam|medu/i, PHOTOS.southIndian],
+  [/biryani|pulao|pilaf|yakhni/i, PHOTOS.biryani],
+  [/curry|masala|butter|paneer|dal|daal|korma|kadai|kadhai|rice|thali|chicken|mutton|egg|naan|roti|paratha|sabzi|kofta|chana|rajma|keema|handi/i, PHOTOS.butterChicken],
 ];
 
 function hash(text: string): number {

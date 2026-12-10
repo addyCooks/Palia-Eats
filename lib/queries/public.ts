@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/auth/session";
 import type { MenuCategory, MenuItem, Restaurant } from "@/types/app";
 
 // Reads for the public website. Only restaurants marked visible are returned.
@@ -41,14 +42,17 @@ export async function getPublicDishes({ search = "", limit = 8 }: { search?: str
   return { dishes: (data ?? []) as PublicDish[], query: q };
 }
 
+// Everyone gets only visible (is_active) restaurants, except an admin, who can also open a
+// hidden one directly by its link (e.g. a "setting up" restaurant, or a not-yet-public demo)
+// to preview it. This never affects ordering: place_order_core re-checks is_active itself,
+// so a hidden restaurant still can't actually receive an order, no matter who views the page.
 export async function getRestaurantBySlug(slug: string): Promise<Restaurant | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("restaurants")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
+  const profile = await getProfile();
+
+  let query = supabase.from("restaurants").select("*").eq("slug", slug);
+  if (profile?.role !== "admin") query = query.eq("is_active", true);
+  const { data, error } = await query.maybeSingle();
 
   if (error) throw new Error(`Could not load restaurant: ${error.message}`);
   return data as Restaurant | null;

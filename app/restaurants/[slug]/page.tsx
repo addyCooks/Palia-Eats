@@ -40,6 +40,18 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
   const restaurant = await getRestaurantBySlug(slug);
   if (!restaurant) notFound();
 
+  // Only an admin can ever reach a hidden (is_active = false) restaurant here (see
+  // getRestaurantBySlug). Say so plainly: a real customer can never see this page, and
+  // place_order_core blocks ordering from it regardless, so there is nothing to click here.
+  const hiddenPreview = !restaurant.is_active && (
+    <p
+      role="status"
+      className="bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+    >
+      Admin preview — hidden from customers, ordering is off.
+    </p>
+  );
+
   // Not taking orders: the closed screen first (v2 8f), unless they chose to see the menu.
   const status = getRestaurantStatus(restaurant);
   if (!status.canOrder && menu !== "1") {
@@ -49,6 +61,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
     ).length;
     return (
       <>
+        {hiddenPreview}
         <FunnelBeacon event="restaurant_view" />
         <JsonLd data={restaurantJsonLd({ url: restaurantUrl(restaurant.slug), restaurant, rating: publicRating(restaurant) })} />
         {/* Opens the menu by itself when the restaurant switches orders back on */}
@@ -65,6 +78,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
 
   return (
     <>
+      {hiddenPreview}
       <FunnelBeacon event="restaurant_view" />
       <JsonLd
         data={restaurantJsonLd({
