@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import { requireUser } from "@/lib/auth/session";
 import { getMyFavourites } from "@/lib/queries/favourites";
-import { formatPrice } from "@/lib/utils/format";
+import { rupees } from "@/lib/utils/format";
 import { dishPhoto } from "@/lib/utils/placeholder";
 import { AccountCard } from "@/components/account/AccountCard";
 import { FavouriteButton } from "@/components/favourites/FavouriteButton";
@@ -15,8 +15,6 @@ import { ProblemScreen, problemActionClass } from "@/components/ui/ProblemScreen
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("account.nav.favourites") };
 }
-
-const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 // Account → Favourites: the restaurants and dishes the customer hearted. Un-hearting
 // here leaves the item in place (with an empty heart) until the page is opened again,

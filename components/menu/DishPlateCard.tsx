@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import type { PublicDish } from "@/lib/queries/public";
-import { formatPrice } from "@/lib/utils/format";
+import { rupees } from "@/lib/utils/format";
 import { dishPhoto } from "@/lib/utils/placeholder";
 import { publicRating } from "@/lib/utils/rating";
 import { Photo } from "@/components/ui/Photo";
 import { VegMark } from "@/components/menu/VegMark";
 import { useT } from "@/lib/i18n/client";
-
-const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 // The v2 dish card: a round plate overlapping the top edge, centred name, place and price
 // with a small + button. `highlight` is the one saffron card per row.

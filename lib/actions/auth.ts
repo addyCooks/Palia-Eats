@@ -93,7 +93,9 @@ export async function signup(
   });
 
   if (error) {
-    return { error: error.message };
+    if (error.code === "user_already_exists") return { error: t("auth.signup.email_in_use") };
+    if (error.code === "weak_password") return { error: t("auth.signup.weak_password") };
+    return { error: t("auth.signup.failed") };
   }
 
   // If email confirmation is switched off, Supabase logs the user in immediately, so the

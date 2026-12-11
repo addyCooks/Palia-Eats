@@ -365,6 +365,16 @@ Ordered most severe first.
 **Suggested fix:** Import the shared `formatPrice()`-based helper in `FiltersSheet.tsx` instead of the bare template literal — and consider de-duplicating the identical `rupees()` helper currently copy-pasted into 6 files.
 **Needs a migration?** No. **Effort:** S.
 
+### BUG-031
+**Title:** Cart line items don't link to their dish, have no photo, and their names can get cut off
+**Severity:** Medium
+**Status:** Confirmed (user-reported)
+**Where:** `components/cart/CartView.tsx` (the `/cart` page) and `components/cart/CartPanel.tsx` (the laptop sidebar cart) — neither wrapped a line in a link, showed a photo, or let a long name wrap past one line; `lib/cart/cart.ts`'s `CartItem` had no field to carry a dish's photo at all.
+**What is wrong:** Clicking a dish in the cart did nothing — it should open that dish on the restaurant it came from, the way a dish link from `/search` or Favourites already does (`/restaurants/{slug}#dish-{id}`, which the restaurant page already watches for and opens automatically). Cart lines also showed no photo, and a long dish name was clipped with `truncate` (single-line ellipsis) instead of wrapping.
+**Why it matters:** The cart is the last page before checkout — a customer can't easily double-check what they're ordering, or get back to a dish to change it, without navigating there by hand.
+**Fix:** `CartItem` now carries the dish's `imageUrl` (threaded through `addToCart()`, `AddToCartButton`, `DishSheet`, and `ReorderButton`'s reorder-from-history path); `parseCart()` backfills `imageUrl: null` for carts saved before this fix, the same way it already backfills `variant`. Both cart list views now wrap each line's photo and name in a link to `/restaurants/{slug}#dish-{menuItemId}`, show the dish's photo (falling back to the usual placeholder when none is stored), and use `line-clamp-2` instead of `truncate` so the full name is visible. Covered by `tests/cart.test.ts`.
+**Needs a migration?** No (the cart lives in the browser's `localStorage`, not the database). **Effort:** S.
+
 ---
 
 ## Also checked, found solid

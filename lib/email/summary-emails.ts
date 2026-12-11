@@ -76,7 +76,7 @@ export async function sendWeeklySummary(args: SummaryArgs): Promise<boolean> {
       `\n\nOpen your orders panel: ${panelLink}\n\nTo stop these emails, switch off "Weekly summary email" in Settings.\n`;
 
     const result = await sendEmail({ to: args.to, subject: `Your week at ${args.restaurantName}: ${range}`, html, text });
-    await createAdminClient()
+    const { error: logError } = await createAdminClient()
       .from("notification_log")
       .insert({
         order_id: null,
@@ -87,6 +87,12 @@ export async function sendWeeklySummary(args: SummaryArgs): Promise<boolean> {
         status: result.ok ? "sent" : "failed",
         error: result.ok ? null : result.error.slice(0, 500),
       });
+    // 23505 = unique_violation on notification_log_weekly_summary_once (migration 0024): a
+    // concurrent run already logged this week's send for this restaurant. The email still
+    // went out above, so this is a harmless duplicate log entry, not a send failure.
+    if (logError && logError.code !== "23505") {
+      console.error("[email] Could not log the weekly summary send:", logError.message);
+    }
     return result.ok;
   } catch (error) {
     console.error("[email] Could not send the weekly summary:", error instanceof Error ? error.message : error);

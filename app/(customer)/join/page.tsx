@@ -26,6 +26,7 @@ export default async function JoinPage() {
         <p className="max-w-lg text-[15px] leading-relaxed text-stone-600 sm:text-base">
           {t("join.intro")}
         </p>
+        <p className="max-w-lg text-[15px] font-semibold text-accent sm:text-base">{t("join.fee_note")}</p>
         <ul className="grid gap-4 sm:grid-cols-2">
           {POINTS.map(({ icon: Icon, title, sub }) => (
             <li key={title} className="flex items-start gap-3">

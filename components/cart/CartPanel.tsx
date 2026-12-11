@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { lineKey, lineName } from "@/lib/cart/cart";
 import { formatPrice } from "@/lib/utils/format";
+import { dishPhoto } from "@/lib/utils/placeholder";
 import { useCart } from "@/components/cart/useCart";
+import { Photo } from "@/components/ui/Photo";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { useT } from "@/lib/i18n/client";
 
@@ -25,10 +27,18 @@ export function CartPanel({ restaurantId }: { restaurantId: string }) {
           <ul className="flex flex-col gap-3">
             {cart.items.map((item) => (
               <li key={lineKey(item)} className="flex items-center gap-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-sm font-semibold">{lineName(item)}</span>
-                  <span className="text-[13px] text-stone-500 tabular-nums">{formatPrice(item.price)}</span>
-                </div>
+                <Link
+                  href={`/restaurants/${cart.restaurant?.slug}#dish-${item.menuItemId}`}
+                  className="flex min-w-0 flex-1 items-center gap-2.5"
+                >
+                  <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    <Photo src={dishPhoto({ image_url: item.imageUrl, name: item.name, id: item.menuItemId, is_veg: item.isVeg })} alt="" sizes="44px" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="line-clamp-2 text-sm font-semibold">{lineName(item)}</span>
+                    <span className="text-[13px] text-stone-500 tabular-nums">{formatPrice(item.price)}</span>
+                  </span>
+                </Link>
                 <QuantityStepper
                   quantity={item.quantity}
                   itemName={lineName(item)}

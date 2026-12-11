@@ -25,7 +25,7 @@ export function ReorderButton({ restaurantId, lines }: { restaurantId: string; l
     const ids = lines.map((line) => line.menu_item_id).filter((id): id is string => Boolean(id));
     const [{ data: restaurant }, { data: items }] = await Promise.all([
       supabase.from("restaurants").select("*").eq("id", restaurantId).eq("is_active", true).maybeSingle(),
-      supabase.from("menu_items").select("id, name, price, half_price, is_veg, is_available").in("id", ids),
+      supabase.from("menu_items").select("id, name, price, half_price, is_veg, is_available, image_url").in("id", ids),
     ]);
     if (!restaurant) {
       setNote(t("err.restaurant_unavailable"));
@@ -47,6 +47,7 @@ export function ReorderButton({ restaurantId, lines }: { restaurantId: string; l
         isVeg: item.is_veg,
         quantity: Math.min(line.quantity, 20),
         variant: line.variant,
+        imageUrl: item.image_url,
       });
     }
 

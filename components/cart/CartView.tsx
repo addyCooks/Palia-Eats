@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { lineKey, lineName } from "@/lib/cart/cart";
 import { formatPrice } from "@/lib/utils/format";
+import { dishPhoto } from "@/lib/utils/placeholder";
 import { useCart } from "@/components/cart/useCart";
 import { useCartSync } from "@/components/cart/useCartSync";
 import { ProblemScreen, problemActionClass } from "@/components/ui/ProblemScreen";
+import { Photo } from "@/components/ui/Photo";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { VegMark } from "@/components/menu/VegMark";
 import { useT } from "@/lib/i18n/client";
@@ -78,13 +80,21 @@ export function CartView() {
         <ul className="flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-card">
           {cart.items.map((item) => (
             <li key={lineKey(item)} className="flex items-center gap-3 border-b border-muted px-5 py-4 last:border-b-0">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="flex items-center gap-2 text-[15px] font-semibold">
-                  <VegMark isVeg={item.isVeg} />
-                  <span className="truncate">{lineName(item)}</span>
-                </p>
-                <p className="text-[13px] text-stone-500">{t("cart.each", { price: formatPrice(item.price) })}</p>
-              </div>
+              <Link
+                href={`/restaurants/${restaurant.slug}#dish-${item.menuItemId}`}
+                className="flex min-w-0 flex-1 items-center gap-3"
+              >
+                <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                  <Photo src={dishPhoto({ image_url: item.imageUrl, name: item.name, id: item.menuItemId, is_veg: item.isVeg })} alt="" sizes="56px" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex items-start gap-2 text-[15px] font-semibold">
+                    <VegMark isVeg={item.isVeg} />
+                    <span className="line-clamp-2">{lineName(item)}</span>
+                  </span>
+                  <span className="text-[13px] text-stone-500">{t("cart.each", { price: formatPrice(item.price) })}</span>
+                </span>
+              </Link>
               <QuantityStepper
                 quantity={item.quantity}
                 itemName={lineName(item)}

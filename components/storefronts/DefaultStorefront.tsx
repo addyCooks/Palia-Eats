@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { StorefrontProps } from "@/components/storefronts/types";
-import { formatPrice } from "@/lib/utils/format";
+import { rupees } from "@/lib/utils/format";
 import { describeClosedDays, formatTime, getRestaurantStatus, hasHoursWindow } from "@/lib/utils/hours";
 import { restaurantCover } from "@/lib/utils/placeholder";
 import { CartBar } from "@/components/cart/CartBar";
@@ -12,8 +12,6 @@ import { Photo } from "@/components/ui/Photo";
 import { publicRating } from "@/lib/utils/rating";
 import { readableOnDeep } from "@/lib/utils/color";
 import { getT } from "@/lib/i18n/server";
-
-const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 // The standard restaurant website (v2 5b on laptops, 6a on phones). Accent colors come
 // from the restaurant's own theme.

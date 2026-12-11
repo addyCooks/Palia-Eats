@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { getActiveRestaurants, getPublicDishes } from "@/lib/queries/public";
@@ -11,6 +12,16 @@ import { cuisinesByCount } from "@/lib/utils/cuisines";
 import { getT } from "@/lib/i18n/server";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteJsonLd } from "@/lib/seo/jsonld";
+
+// BUG-022: without this, the home page -- the single highest-traffic page on the site --
+// fell back to the root layout's generic site-wide title and tagline instead of copy
+// written for search (the town, what's on offer, how you pay).
+export const metadata: Metadata = {
+  title: "Food Delivery in Palia Kalan",
+  description:
+    "Order food online from Palia Kalan's own restaurants -- biryani, thali, momos and more. Pay cash or UPI when it arrives.",
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const t = await getT();

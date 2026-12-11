@@ -13,6 +13,7 @@ export type CartItem = {
   isVeg: boolean;
   quantity: number;
   variant: PlateSize;
+  imageUrl: string | null; // BUG-031: so the cart can show the same photo as the menu
 };
 
 // A dish can be in the cart twice: once as a full plate and once as a half plate.
@@ -82,7 +83,7 @@ export function isOtherRestaurant(cart: Cart, restaurantId: string): boolean {
 export function addToCart(
   cart: Cart,
   restaurant: CartRestaurant,
-  item: { id: string; name: string; price: number; isVeg: boolean; variant?: PlateSize },
+  item: { id: string; name: string; price: number; isVeg: boolean; variant?: PlateSize; imageUrl?: string | null },
 ): Cart {
   const base: Cart = isOtherRestaurant(cart, restaurant.id) ? EMPTY_CART : cart;
   const variant: PlateSize = item.variant ?? "full";
@@ -95,7 +96,15 @@ export function addToCart(
       )
     : [
         ...base.items,
-        { menuItemId: item.id, name: item.name, price: item.price, isVeg: item.isVeg, quantity: 1, variant },
+        {
+          menuItemId: item.id,
+          name: item.name,
+          price: item.price,
+          isVeg: item.isVeg,
+          quantity: 1,
+          variant,
+          imageUrl: item.imageUrl ?? null,
+        },
       ];
 
   return { restaurant, items };
@@ -133,8 +142,15 @@ export function parseCart(raw: string | null): Cart {
 
     const items = (data.items as unknown[])
       // Carts saved before half plates existed have no variant: those are full plates.
+      // Carts saved before BUG-031 have no imageUrl: show the placeholder photo for those.
       .map((item) =>
-        item && typeof item === "object" && !("variant" in item) ? { ...(item as object), variant: "full" } : item,
+        item && typeof item === "object"
+          ? {
+              variant: "full",
+              imageUrl: null,
+              ...(item as object),
+            }
+          : item,
       )
       .filter((item): item is CartItem => {
         const line = item as Partial<CartItem> | null;
@@ -144,6 +160,7 @@ export function parseCart(raw: string | null): Cart {
           typeof line.price === "number" &&
           typeof line.isVeg === "boolean" &&
           (line.variant === "full" || line.variant === "half") &&
+          (line.imageUrl === null || typeof line.imageUrl === "string") &&
           Number.isInteger(line.quantity) &&
           (line.quantity ?? 0) > 0 &&
           (line.quantity ?? 0) <= MAX_QUANTITY_PER_ITEM

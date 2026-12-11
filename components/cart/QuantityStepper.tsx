@@ -24,11 +24,11 @@ export function QuantityStepper({
   const solid = variant === "solid";
   const buttonClass = solid
     ? "press flex h-full w-9 items-center justify-center text-xl font-semibold text-on-brand hover:bg-black/10"
-    : "press flex h-full w-8 items-center justify-center text-lg font-semibold text-accent hover:bg-muted";
+    : "press flex h-full w-9 items-center justify-center text-lg font-semibold text-accent hover:bg-muted";
 
   return (
     <div
-      className={`inline-flex h-8 items-center justify-between overflow-hidden rounded-lg ${
+      className={`inline-flex h-9 items-center justify-between overflow-hidden rounded-lg ${
         solid ? "bg-brand text-on-brand" : "border border-border bg-surface"
       } ${className}`}
     >

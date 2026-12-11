@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { MenuItem } from "@/types/app";
-import { formatPrice } from "@/lib/utils/format";
+import { rupees } from "@/lib/utils/format";
 import { dishPhoto } from "@/lib/utils/placeholder";
 import { VegMark } from "@/components/menu/VegMark";
 import { Photo } from "@/components/ui/Photo";
@@ -15,8 +15,6 @@ type MenuItemCardProps = {
   // Opens the dish sheet (big photo, half / full, quantity)
   onOpen?: () => void;
 };
-
-const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 // One dish on a restaurant's menu (v2 "menu row"): text on the left, a round plate photo on
 // the right with the ADD button overlapping its bottom edge.

@@ -19,7 +19,7 @@ import {
 } from "@/lib/cart/store";
 import { trackFunnel } from "@/lib/analytics/funnel";
 
-type ItemToAdd = { id: string; name: string; price: number; isVeg: boolean; variant?: PlateSize };
+type ItemToAdd = { id: string; name: string; price: number; isVeg: boolean; variant?: PlateSize; imageUrl?: string | null };
 
 // The one hook every cart component uses.
 export function useCart() {

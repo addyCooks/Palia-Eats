@@ -10,6 +10,11 @@ export function formatPrice(amount: number): string {
   return inr.format(amount);
 }
 
+// Like formatPrice, but drops the paise when the amount is a whole number of rupees.
+export function rupees(amount: number): string {
+  return formatPrice(amount).replace(/\.00$/, "");
+}
+
 // "5 Oct 2026, 1:42 pm" in Indian time, whatever time zone the server runs in.
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", {

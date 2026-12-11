@@ -5,7 +5,7 @@ import { getT } from "@/lib/i18n/server";
 import { Search } from "lucide-react";
 import { getActiveRestaurants, getPublicDishes } from "@/lib/queries/public";
 import { activeFilterCount, matchesFilters, NO_FILTERS, parseFilters, priceBounds, searchHref, SORTS, type Sort } from "@/lib/search/filters";
-import { formatPrice } from "@/lib/utils/format";
+import { rupees } from "@/lib/utils/format";
 import { dishPhoto, restaurantCover } from "@/lib/utils/placeholder";
 import { DishPlateCard } from "@/components/menu/DishPlateCard";
 import { FiltersSheet } from "@/components/search/FiltersSheet";
@@ -14,11 +14,21 @@ import { Photo } from "@/components/ui/Photo";
 import { ProblemScreen, problemActionClass } from "@/components/ui/ProblemScreen";
 import { publicRating } from "@/lib/utils/rating";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("nav.search") };
+// BUG-029: /search accepts many combinable query params with no canonical tag, so search
+// engines could index countless near-duplicate, thin-content URL permutations instead of
+// just the one page that matters here.
+export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
+  const params = await searchParams;
+  const raw = typeof params.q === "string" ? params.q.slice(0, 60) : "";
+  const filtered = raw.length > 0 || activeFilterCount(parseFilters(params)) > 0;
+  const t = await getT();
+  return {
+    title: t("nav.search"),
+    description: t("search.meta_desc"),
+    alternates: { canonical: "/search" },
+    robots: filtered ? { index: false, follow: true } : undefined,
+  };
 }
-
-const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const t = await getT();

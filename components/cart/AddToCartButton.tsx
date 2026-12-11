@@ -68,7 +68,13 @@ export function AddToCartButton({ restaurant, item, canOrder, onChooseSize }: Ad
       const ok = window.confirm(t("dish.confirm_new_cart", { old: cart.restaurant?.name ?? "", new: restaurant.name }));
       if (!ok) return;
     }
-    addItem(toCartRestaurant(restaurant), { id: item.id, name: item.name, price: item.price, isVeg: item.is_veg });
+    addItem(toCartRestaurant(restaurant), {
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      isVeg: item.is_veg,
+      imageUrl: item.image_url,
+    });
     // A new dish: its picture swirls into the cart.
     const photo = document.getElementById(`dish-${item.id}`)?.querySelector("img");
     flyToCart(button, photo?.currentSrc || photo?.src);

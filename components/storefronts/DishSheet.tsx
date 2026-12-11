@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { X } from "lucide-react";
 import { isOtherRestaurant, lineKey, toCartRestaurant, type PlateSize } from "@/lib/cart/cart";
-import { formatPrice } from "@/lib/utils/format";
+import { rupees } from "@/lib/utils/format";
 import { dishPhoto } from "@/lib/utils/placeholder";
 import { useCart } from "@/components/cart/useCart";
 import { flyToCart } from "@/lib/cart/fly";
@@ -12,8 +12,6 @@ import { VegMark } from "@/components/menu/VegMark";
 import { Photo } from "@/components/ui/Photo";
 import { useT } from "@/lib/i18n/client";
 import type { MenuItem, Restaurant } from "@/types/app";
-
-const rupees = (amount: number) => formatPrice(amount).replace(/\.00$/, "");
 
 // The dish screen (v2 6b): big plate photo, name, description, Half / Full choice,
 // quantity and "Add to cart · ₹240". A bottom sheet on phones, a centred card on laptops.
@@ -57,7 +55,14 @@ export function DishSheet({
     const already = switching ? 0 : (cart.items.find((line) => lineKey(line) === key)?.quantity ?? 0);
     // addItem adds one plate (and starts the cart for this restaurant); then set the
     // chosen amount on top of what was already there.
-    addItem(toCartRestaurant(restaurant), { id: item.id, name: item.name, price, isVeg: item.is_veg, variant: size });
+    addItem(toCartRestaurant(restaurant), {
+      id: item.id,
+      name: item.name,
+      price,
+      isVeg: item.is_veg,
+      variant: size,
+      imageUrl: item.image_url,
+    });
     if (quantity > 1) changeQuantity(key, already + quantity);
     // A dish (or size) that wasn't in the cart yet: its picture swirls into the cart.
     if (already === 0) {

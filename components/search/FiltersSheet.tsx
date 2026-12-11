@@ -15,6 +15,7 @@ import {
   type FilterableDish,
   type SearchFilters,
 } from "@/lib/search/filters";
+import { rupees } from "@/lib/utils/format";
 
 const STEP = 10;
 
@@ -89,7 +90,6 @@ export function FiltersSheet({
     }`;
 
   const pct = (value: number) => (high > low ? ((value - low) / (high - low)) * 100 : 0);
-  const rupees = (value: number) => `₹${value}`;
 
   return (
     <>

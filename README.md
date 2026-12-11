@@ -92,9 +92,10 @@ Set them in `.env.local` on your computer and in **Vercel → Project → Settin
 
 ## Timers (database jobs)
 
-Three jobs run inside Supabase (pg_cron, see `supabase/migrations/0014` and `0019`) and call the site with a
-key stored in the database: every minute they remind or cancel unanswered orders, on Monday morning they send
-restaurants their weekly summary, and every night they delete records that are no longer needed.
+Four jobs run inside Supabase (pg_cron, see `supabase/migrations/0014` and `0019`) and call the site with a
+key stored in the database: every 5 minutes one emails a customer once a restaurant they asked about opens
+again, every minute another reminds or cancels unanswered orders, on Monday morning a third sends restaurants
+their weekly summary, and every night a fourth deletes records that are no longer needed.
 
 ## Deploying
 
