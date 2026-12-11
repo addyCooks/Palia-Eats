@@ -79,7 +79,10 @@ export function CartView() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <ul className="flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-card">
           {cart.items.map((item) => (
-            <li key={lineKey(item)} className="flex items-center gap-3 border-b border-muted px-5 py-4 last:border-b-0">
+            <li
+              key={lineKey(item)}
+              className="flex flex-col gap-3 border-b border-muted px-5 py-4 last:border-b-0 sm:flex-row sm:items-center"
+            >
               <Link
                 href={`/restaurants/${restaurant.slug}#dish-${item.menuItemId}`}
                 className="flex min-w-0 flex-1 items-center gap-3"
@@ -95,14 +98,16 @@ export function CartView() {
                   <span className="text-[13px] text-stone-500">{t("cart.each", { price: formatPrice(item.price) })}</span>
                 </span>
               </Link>
-              <QuantityStepper
-                quantity={item.quantity}
-                itemName={lineName(item)}
-                onChange={(next) => changeQuantity(lineKey(item), next)}
-              />
-              <span className="w-20 text-right text-[15px] font-semibold tabular-nums">
-                {formatPrice(item.price * item.quantity)}
-              </span>
+              <div className="flex items-center justify-between gap-3 pl-[68px] sm:justify-end sm:gap-4 sm:pl-0">
+                <QuantityStepper
+                  quantity={item.quantity}
+                  itemName={lineName(item)}
+                  onChange={(next) => changeQuantity(lineKey(item), next)}
+                />
+                <span className="w-20 text-right text-[15px] font-semibold tabular-nums">
+                  {formatPrice(item.price * item.quantity)}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
